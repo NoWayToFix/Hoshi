@@ -224,7 +224,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
       return
     }
     const dateTime = new Date().toISOString().replace(/[:.]/g, "-")
-    downloadTextFile(`secscore_logs_${dateTime}.txt`, `${(res.data || []).join("\n")}\n`)
+    downloadTextFile(`hoshi_logs_${dateTime}.txt`, `${(res.data || []).join("\n")}\n`)
     messageApi.success(t("settings.data.logsExported"))
   }
 
@@ -240,7 +240,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
 
   const showRecoveryDialog = (header: string, recoveryString: string) => {
     const date = new Date().toISOString().slice(0, 10)
-    const filename = `secscore_recovery_${date}.txt`
+    const filename = `hoshi_recovery_${date}.txt`
     setRecoveryDialogHeader(header)
     setRecoveryDialogString(recoveryString)
     setRecoveryDialogFilename(filename)
@@ -258,7 +258,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")
     a.href = url
-    a.download = `secscore_export_${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `hoshi_export_${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(url)
     messageApi.success(t("settings.data.exportSuccess"))
@@ -1081,8 +1081,8 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
                 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", monospace',
             }}
           >
-            <div>secscore://settings</div>
-            <div>secscore://score</div>
+            <div>hoshi://settings</div>
+            <div>hoshi://score</div>
           </div>
           <Divider />
           <Space>
@@ -1116,7 +1116,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
       label: t("settings.about.title"),
       children: (
         <Card style={{ backgroundColor: "var(--ss-card-bg)", color: "var(--ss-text-main)" }}>
-          <div style={{ fontSize: "16px", fontWeight: 700, marginBottom: "8px" }}>SecScore</div>
+          <div style={{ fontSize: "16px", fontWeight: 700, marginBottom: "8px" }}>Hoshi</div>
           <div style={{ color: "var(--ss-text-secondary)", marginBottom: "16px" }}>
             {t("settings.about.appName")}
           </div>
@@ -1306,8 +1306,8 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
               onClick={() =>
                 downloadTextFile(
                   recoveryDialogFilename ||
-                    `secscore_recovery_${new Date().toISOString().slice(0, 10)}.txt`,
-                  `SecScore 找回字符串: ${recoveryDialogString}\n`
+                    `hoshi_recovery_${new Date().toISOString().slice(0, 10)}.txt`,
+                  `Hoshi 找回字符串: ${recoveryDialogString}\n`
                 )
               }
             >

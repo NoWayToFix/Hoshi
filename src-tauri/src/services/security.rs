@@ -5,7 +5,7 @@ use sha2::{Digest, Sha256};
 type Aes256CbcEnc = cbc::Encryptor<aes::Aes256>;
 type Aes256CbcDec = cbc::Decryptor<aes::Aes256>;
 
-const SALT: &[u8] = b"secscore-salt";
+const SALT: &[u8] = b"hoshi-salt";
 const IV_KEY: &str = "security_crypto_iv";
 
 pub struct SecurityService {
@@ -28,7 +28,7 @@ impl SecurityService {
     }
 
     fn derive_key(&self) -> [u8; 32] {
-        let data_dir = self.app_data_dir.as_deref().unwrap_or("secscore-default");
+        let data_dir = self.app_data_dir.as_deref().unwrap_or("hoshi-default");
         let mut hasher = Sha256::new();
         hasher.update(data_dir.as_bytes());
         hasher.update(SALT);

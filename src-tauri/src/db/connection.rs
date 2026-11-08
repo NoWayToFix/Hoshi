@@ -50,7 +50,7 @@ impl Default for DatabaseConfig {
     fn default() -> Self {
         Self {
             db_type: DatabaseType::SQLite,
-            sqlite_path: "secscore.db".to_string(),
+            sqlite_path: "hoshi.db".to_string(),
             postgres_url: None,
         }
     }

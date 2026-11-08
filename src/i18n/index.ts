@@ -23,7 +23,7 @@ export const languageOptions: { value: AppLanguage; label: string }[] = [
 
 const savedLanguage = (() => {
   try {
-    const stored = localStorage.getItem("secscore_language")
+    const stored = localStorage.getItem("hoshi_language")
     if (stored && (stored === "zh-CN" || stored === "en-US")) {
       return stored
     }
@@ -51,7 +51,7 @@ i18n.use(initReactI18next).init({
 export const changeLanguage = async (lang: AppLanguage): Promise<void> => {
   await i18n.changeLanguage(lang)
   try {
-    localStorage.setItem("secscore_language", lang)
+    localStorage.setItem("hoshi_language", lang)
   } catch {
     void 0
   }

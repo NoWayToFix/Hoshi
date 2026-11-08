@@ -237,7 +237,7 @@ export function Sidebar({
                 fontSize: "20px",
               }}
             >
-              SecScore
+              Hoshi
             </h2>
             <div
               style={{

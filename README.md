@@ -1,19 +1,19 @@
-# SecScore
+# Hoshi
 
 <!-- GitHub 徽章 -->
 <p align="center">
-  <a href="https://github.com/SECTL/SecScore/releases"><img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/SECTL/SecScore?style=flat-square"></a>
-  <a href="https://github.com/SECTL/SecScore/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/SECTL/SecScore/total?style=flat-square"></a>
-  <a href="https://github.com/SECTL/SecScore/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/SECTL/SecScore?style=flat-square"></a>
-  <a href="https://github.com/SECTL/SecScore/issues"><img alt="GitHub issues" src="https://img.shields.io/github/issues/SECTL/SecScore?style=flat-square"></a>
-  <a href="https://github.com/SECTL/SecScore/pulls"><img alt="GitHub pull requests" src="https://img.shields.io/github/issues-pr/SECTL/SecScore?style=flat-square"></a>
+  <a href="https://github.com/SECTL/Hoshi/releases"><img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/SECTL/Hoshi?style=flat-square"></a>
+  <a href="https://github.com/SECTL/Hoshi/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/SECTL/Hoshi/total?style=flat-square"></a>
+  <a href="https://github.com/SECTL/Hoshi/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/SECTL/Hoshi?style=flat-square"></a>
+  <a href="https://github.com/SECTL/Hoshi/issues"><img alt="GitHub issues" src="https://img.shields.io/github/issues/SECTL/Hoshi?style=flat-square"></a>
+  <a href="https://github.com/SECTL/Hoshi/pulls"><img alt="GitHub pull requests" src="https://img.shields.io/github/issues-pr/SECTL/Hoshi?style=flat-square"></a>
   <img alt="Electron" src="https://img.shields.io/badge/Electron-39+-47848F?style=flat-square&logo=electron">
   <img alt="React" src="https://img.shields.io/badge/React-19+-61DAFB?style=flat-square&logo=react">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5+-3178C6?style=flat-square&logo=typescript">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-7+-646CFF?style=flat-square&logo=vite">
 </p>
 
-SecScore 是一款教育积分管理软件，基于 Electron + React + TypeScript 开发，用于管理学生名单、记录加/扣分、查看排行榜与结算历史，并提供权限保护与数据备份。
+Hoshi 是一款教育积分管理软件，基于 Electron + React + TypeScript 开发，用于管理学生名单、记录加/扣分、查看排行榜与结算历史，并提供权限保护与数据备份。
 
 ## 主要功能
 

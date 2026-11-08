@@ -150,13 +150,13 @@ fn mcp_log_error(app_state: &Arc<RwLock<AppState>>, message: &str, meta: Value) 
 }
 
 #[derive(Clone)]
-struct SecScoreMcpServer {
+struct HoshiMcpServer {
     app_state: Arc<RwLock<AppState>>,
-    tool_router: ToolRouter<SecScoreMcpServer>,
+    tool_router: ToolRouter<HoshiMcpServer>,
 }
 
 #[tool_router]
-impl SecScoreMcpServer {
+impl HoshiMcpServer {
     fn new(app_state: Arc<RwLock<AppState>>) -> Self {
         Self {
             app_state,
@@ -237,10 +237,10 @@ impl SecScoreMcpServer {
 }
 
 #[tool_handler]
-impl ServerHandler for SecScoreMcpServer {
+impl ServerHandler for HoshiMcpServer {
     fn get_info(&self) -> ServerInfo {
         ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("secscore-mcp", "1.0.0"))
+            .with_server_info(Implementation::new("hoshi-mcp", "1.0.0"))
             .with_protocol_version(ProtocolVersion::V_2024_11_05)
     }
 
@@ -470,7 +470,7 @@ pub async fn mcp_server_start(
     let app_state = state.inner().clone();
     let cancellation_token = CancellationToken::new();
     let mcp_service = StreamableHttpService::new(
-        move || Ok(SecScoreMcpServer::new(app_state.clone())),
+        move || Ok(HoshiMcpServer::new(app_state.clone())),
         LocalSessionManager::default().into(),
         StreamableHttpServerConfig {
             stateful_mode: false,

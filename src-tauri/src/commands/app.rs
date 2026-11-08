@@ -19,7 +19,7 @@ pub async fn register_url_protocol(
     _state: tauri::State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<RegisterUrlProtocolResult>, String> {
     #[cfg(target_os = "windows")]
-    let protocol = "secscore";
+    let protocol = "hoshi";
 
     #[cfg(target_os = "windows")]
     {
@@ -31,7 +31,7 @@ pub async fn register_url_protocol(
         let exe_path_str = exe_path.to_string_lossy();
 
         let reg_command = format!(
-            r#"reg add "HKCU\Software\Classes\{}" /ve /d "URL:SecScore Protocol" /f"#,
+            r#"reg add "HKCU\Software\Classes\{}" /ve /d "URL:Hoshi Protocol" /f"#,
             protocol
         );
 

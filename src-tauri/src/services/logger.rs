@@ -88,7 +88,7 @@ impl LoggerService {
 
     fn get_log_file_path(&self) -> PathBuf {
         let date = Local::now().format("%Y-%m-%d").to_string();
-        self.log_dir.join(format!("secscore-{}.log", date))
+        self.log_dir.join(format!("hoshi-{}.log", date))
     }
 
     fn should_log(&self, level: LogLevel) -> bool {

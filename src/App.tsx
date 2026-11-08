@@ -471,7 +471,7 @@ function MainContent(): React.JSX.Element {
                 paddingLeft: "5px",
               }}
             >
-              SecScore Dev ({getPlatform()}-{getArchitecture()})
+              Hoshi Dev ({getPlatform()}-{getArchitecture()})
             </p>
           </div>
         ) : null}

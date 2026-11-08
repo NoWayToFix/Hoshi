@@ -90,7 +90,7 @@ export function TitleBar({ children }: TitleBarProps): React.JSX.Element {
         }}
       >
         <img src={electronLogo} alt="logo" style={{ width: "16px", height: "16px" }} />
-        <span>SecScore</span>
+        <span>Hoshi</span>
       </div>
 
       <div style={{ flex: 1 }} />

@@ -52,7 +52,7 @@ impl ConfigFolder {
 
 fn get_config_root() -> PathBuf {
     let config_dir = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
-    config_dir.join("SecScore")
+    config_dir.join("Hoshi")
 }
 
 fn get_folder_path(folder: &ConfigFolder) -> PathBuf {

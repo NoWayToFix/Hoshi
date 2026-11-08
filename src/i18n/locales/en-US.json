@@ -37,7 +37,7 @@
     "none": "None"
   },
   "oobe": {
-    "title": "Welcome to SecScore",
+    "title": "Welcome to Hoshi",
     "subtitle": "Education Points Management Expert",
     "step": "Step {{current}}/{{total}}",
     "skip": "Skip",
@@ -111,7 +111,7 @@
       },
       "start": {
         "title": "Ready to Go",
-        "description": "Everything is ready. Let's start using SecScore!",
+        "description": "Everything is ready. Let's start using Hoshi!",
         "features": {
           "score": "Easily manage student points",
           "history": "Complete point change history",
@@ -268,13 +268,13 @@
       }
     },
     "url": {
-      "title": "URL Protocol (secscore://)",
+      "title": "URL Protocol (hoshi://)",
       "protocol": "URL Protocol",
-      "description": "Can invoke SecScore via URL to perform actions, for example:",
+      "description": "Can invoke Hoshi via URL to perform actions, for example:",
       "register": "Register URL Protocol",
       "registered": "URL protocol registered",
       "registerFailed": "Registration failed",
-      "installerRequired": "Requires installed SecScore, may not work in development mode."
+      "installerRequired": "Requires installed Hoshi, may not work in development mode."
     },
     "mcp": {
       "title": "MCP Service",
@@ -319,7 +319,7 @@
       "ipcDisconnected": "Disconnected (Preload failed)",
       "environment": "Environment",
       "toggleDevTools": "Toggle Developer Tools",
-      "license": "SecScore is licensed under GPL3.0",
+      "license": "Hoshi is licensed under GPL3.0",
       "copyRightText": "CopyRight © 2025-{{year}} SECTL"
     }
   },
@@ -790,8 +790,8 @@
     }
   },
   "wizard": {
-    "welcomeTitle": "Welcome to SecScore Points Management",
-    "welcomeDesc": "Thanks for choosing SecScore. Before starting, please spend a minute to complete basic configuration.",
+    "welcomeTitle": "Welcome to Hoshi Points Management",
+    "welcomeDesc": "Thanks for choosing Hoshi. Before starting, please spend a minute to complete basic configuration.",
     "configComplete": "Configuration complete!",
     "configFailed": "Configuration save failed",
     "startJourney": "Start Points Journey"
@@ -810,7 +810,7 @@
     "deleteFailed": "Failed to delete tag"
   },
   "recovery": {
-    "title": "SecScore Recovery String",
+    "title": "Hoshi Recovery String",
     "saved": "I have saved",
     "export": "Export Text File",
     "exportHint": "It is recommended to export and store offline. If lost, it cannot be recovered.",

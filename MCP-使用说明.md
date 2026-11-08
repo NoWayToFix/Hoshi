@@ -1,4 +1,4 @@
-# SecScore MCP 使用说明
+# Hoshi MCP 使用说明
 
 本文说明如何在现有 Tauri Rust 后端中使用 MCP 服务（HTTP 方式），并调用 `add_score` 工具完成加分/扣分。
 

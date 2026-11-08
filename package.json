@@ -1,7 +1,7 @@
 {
-  "name": "secscore",
+  "name": "hoshi",
   "version": "1.0.0",
-  "description": "SecScore – Your Education Points Management Expert",
+  "description": "Hoshi – Your Education Points Management Expert",
   "author": "example.com",
   "homepage": "https://example.org",
   "scripts": {

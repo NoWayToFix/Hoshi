@@ -37,7 +37,7 @@
     "none": "无"
   },
   "oobe": {
-    "title": "欢迎使用 SecScore",
+    "title": "欢迎使用 Hoshi",
     "subtitle": "教育积分管理专家",
     "step": "第 {{current}}/{{total}} 步",
     "skip": "跳过",
@@ -111,7 +111,7 @@
       },
       "start": {
         "title": "准备就绪",
-        "description": "一切准备就绪，开始使用 SecScore 吧！",
+        "description": "一切准备就绪，开始使用 Hoshi 吧！",
         "features": {
           "score": "轻松管理学生积分",
           "history": "完整的积分变动历史",
@@ -268,13 +268,13 @@
       }
     },
     "url": {
-      "title": "URL 协议 (secscore://)",
+      "title": "URL 协议 (hoshi://)",
       "protocol": "URL 协议",
-      "description": "可以通过 URL 链接唤起 SecScore 并执行操作，例如：",
+      "description": "可以通过 URL 链接唤起 Hoshi 并执行操作，例如：",
       "register": "注册 URL 协议",
       "registered": "URL 协议已注册",
       "registerFailed": "注册失败",
-      "installerRequired": "需要安装版 SecScore，开发模式下可能无效。"
+      "installerRequired": "需要安装版 Hoshi，开发模式下可能无效。"
     },
     "mcp": {
       "title": "MCP 服务",
@@ -319,7 +319,7 @@
       "ipcDisconnected": "未连接 (Preload 失败)",
       "environment": "环境",
       "toggleDevTools": "切换开发者工具",
-      "license": "SecScore遵循GPL3.0协议",
+      "license": "Hoshi遵循GPL3.0协议",
       "copyRightText": "CopyRight © 2025-{{year}} SECTL"
     }
   },
@@ -780,8 +780,8 @@
     }
   },
   "wizard": {
-    "welcomeTitle": "欢迎使用 SecScore 积分管理",
-    "welcomeDesc": "感谢选择 SecScore。在开始之前，请花一分钟完成基础配置。",
+    "welcomeTitle": "欢迎使用 Hoshi 积分管理",
+    "welcomeDesc": "感谢选择 Hoshi。在开始之前，请花一分钟完成基础配置。",
     "configComplete": "配置完成！",
     "configFailed": "配置保存失败",
     "startJourney": "开启积分之旅"
@@ -800,7 +800,7 @@
     "deleteFailed": "删除标签失败"
   },
   "recovery": {
-    "title": "SecScore 找回字符串",
+    "title": "Hoshi 找回字符串",
     "saved": "我已保存",
     "export": "导出文本文件",
     "exportHint": "建议导出后离线保存，遗失将无法找回。",

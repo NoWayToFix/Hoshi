@@ -285,7 +285,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.parse.outputs.tag }}
-          name: SecScore ${{ needs.parse.outputs.tag }}
+          name: Hoshi ${{ needs.parse.outputs.tag }}
           draft: True
           prerelease: ${{ contains(needs.parse.outputs.version, '-') }}
           files: |

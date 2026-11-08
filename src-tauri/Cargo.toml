@@ -1,13 +1,13 @@
 [package]
-name = "secscore"
+name = "hoshi"
 version = "1.0.0"
-description = "SecScore - Security Score Application"
-authors = ["SecScore Team"]
+description = "Hoshi - Security Score Application"
+authors = ["Hoshi Team"]
 edition = "2021"
 rust-version = "1.70"
 
 [lib]
-name = "secscore"
+name = "hoshi"
 crate-type = ["staticlib", "cdylib", "lib"]
 
 [build-dependencies]

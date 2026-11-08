@@ -1034,11 +1034,10 @@ export const OOBE: React.FC<oobeProps> = ({ visible, onComplete }) => {
                 >
                   <img
                     src={logoSvg}
-                    alt="SecScore"
+                    alt="Hoshi"
                     style={{
                       width: 16,
                       height: 16,
-                      filter: isDark ? "brightness(0) invert(1)" : "none",
                     }}
                   />
                   {t("oobe.steps.start.startButton")}
