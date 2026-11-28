@@ -5,7 +5,9 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import App from "./App"
 import { ClientContext } from "./ClientContext"
-import { StudentService } from "./services/StudentService"
+import { StudentService, ScoreService, ReasonService, AuthService } from "./core/services"
+import { PluginRegistry, PluginProvider } from "./core/plugin"
+import { builtinPlugins } from "./plugins/builtins"
 import { ServiceProvider } from "./contexts/ServiceContext"
 import { api } from "./preload/types"
 
@@ -14,7 +16,20 @@ if (!(window as any).api) {
 }
 
 const ctx = new ClientContext()
-new StudentService(ctx)
+const studentService = new StudentService(ctx)
+const scoreService = new ScoreService(ctx)
+const reasonService = new ReasonService(ctx)
+const authService = new AuthService(ctx)
+
+const coreServices = {
+  students: studentService,
+  scores: scoreService,
+  reasons: reasonService,
+  auth: authService,
+}
+
+const pluginRegistry = new PluginRegistry(ctx, coreServices)
+builtinPlugins.forEach((plugin) => pluginRegistry.register(plugin))
 
 const safeWriteLog = (payload: {
   level: "debug" | "info" | "warn" | "error"
@@ -187,7 +202,9 @@ window.addEventListener("unhandledrejection", (e: any) => {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ServiceProvider value={ctx}>
-      <App />
+      <PluginProvider registry={pluginRegistry}>
+        <App />
+      </PluginProvider>
     </ServiceProvider>
   </StrictMode>
 )

@@ -428,6 +428,10 @@ pub async fn mcp_server_start(
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<McpServerStartResult>, String> {
     check_admin_permission(&state)?;
+    {
+        let state_guard = state.read();
+        crate::services::plugin::HoshiModule::Mcp.guard(&state_guard.plugins.read())?;
+    }
     mcp_log_info(
         state.inner(),
         "mcp:server_start_requested",
@@ -520,18 +524,13 @@ pub async fn mcp_server_start(
     }))
 }
 
-#[tauri::command]
-pub async fn mcp_server_stop(
-    state: State<'_, Arc<RwLock<AppState>>>,
-) -> Result<IpcResponse<()>, String> {
-    check_admin_permission(&state)?;
-    mcp_log_info(state.inner(), "mcp:server_stop_requested", json!({}));
-
+pub async fn stop_mcp_server_internal(
+    state: &Arc<RwLock<AppState>>,
+) -> Result<(), String> {
     let mut server_state = MCP_SERVER_STATE.lock().await;
 
     if !server_state.is_running {
-        mcp_log_info(state.inner(), "mcp:server_already_stopped", json!({}));
-        return Ok(IpcResponse::success_empty());
+        return Ok(());
     }
 
     if let Some(token) = server_state.cancellation_token.take() {
@@ -545,8 +544,18 @@ pub async fn mcp_server_stop(
     server_state.is_running = false;
     server_state.url = None;
 
-    mcp_log_info(state.inner(), "mcp:server_stopped", json!({}));
+    mcp_log_info(state, "mcp:server_stopped", json!({}));
 
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn mcp_server_stop(
+    state: State<'_, Arc<RwLock<AppState>>>,
+) -> Result<IpcResponse<()>, String> {
+    check_admin_permission(&state)?;
+    mcp_log_info(state.inner(), "mcp:server_stop_requested", json!({}));
+    stop_mcp_server_internal(state.inner()).await?;
     Ok(IpcResponse::success_empty())
 }
 

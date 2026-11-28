@@ -3,7 +3,7 @@ import { Table, Button, Space, message, Modal, Form, Input, Tag, Pagination } fr
 import type { ColumnsType } from "antd/es/table"
 import { UploadOutlined } from "@ant-design/icons"
 import { useTranslation } from "react-i18next"
-import { TagEditorDialog } from "./TagEditorDialog"
+import { Slot, useSlotAvailable } from "../core/plugin"
 import { getAvatarFromExtraJson, setAvatarInExtraJson } from "../utils/studentAvatar"
 import { useResponsive, useIsMobile, useIsTablet } from "../hooks/useResponsive"
 
@@ -25,6 +25,8 @@ interface student {
 
 export const StudentManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   const { t } = useTranslation()
+  // 标签编辑由 plugin-student-tags 插件提供，拆卸后禁用入口
+  const tagsEnabled = useSlotAvailable("student:tag-dialog")
   const [data, setData] = useState<student[]>([])
   const [loading, setLoading] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
@@ -580,7 +582,7 @@ export const StudentManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
             <Button
               type="link"
               size={isMobile ? "small" : "middle"}
-              disabled={!canEdit}
+              disabled={!canEdit || !tagsEnabled}
               onClick={() => handleOpenTagEditor(row)}
               style={{ padding: isMobile ? "2px 4px" : undefined }}
             >
@@ -615,7 +617,7 @@ export const StudentManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
     }
 
     return baseColumns
-  }, [t, canEdit, isMobile, isTablet, breakpoint])
+  }, [t, canEdit, tagsEnabled, isMobile, isTablet, breakpoint])
 
   const paginatedData = data.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
@@ -757,15 +759,18 @@ export const StudentManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
         />
       </Modal>
 
-      <TagEditorDialog
-        visible={tagEditVisible}
-        onClose={() => {
-          setTagEditVisible(false)
-          setEditingStudent(null)
+      <Slot
+        name="student:tag-dialog"
+        context={{
+          visible: tagEditVisible,
+          onClose: () => {
+            setTagEditVisible(false)
+            setEditingStudent(null)
+          },
+          onConfirm: handleSaveTags,
+          initialTagIds: editingStudent?.tagIds || [],
+          title: t("students.editTagTitle", { name: editingStudent?.name || "" }),
         }}
-        onConfirm={handleSaveTags}
-        initialTagIds={editingStudent?.tagIds || []}
-        title={t("students.editTagTitle", { name: editingStudent?.name || "" })}
       />
 
       <Modal

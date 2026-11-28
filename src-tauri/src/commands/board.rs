@@ -11,6 +11,8 @@ use crate::services::PermissionLevel;
 use crate::state::AppState;
 
 use super::response::IpcResponse;
+use crate::module_guard;
+use crate::services::plugin::HoshiModule;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct BoardSqlQueryParams {
@@ -206,6 +208,7 @@ pub async fn board_query_sql(
     sender_id: Option<u32>,
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<Vec<JsonValue>>, String> {
+    module_guard!(HoshiModule::Board, state);
     if !check_view_permission(&state, sender_id) {
         return Ok(IpcResponse::error("Permission denied: view required"));
     }

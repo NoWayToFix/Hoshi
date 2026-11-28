@@ -5,8 +5,9 @@ use tauri::AppHandle;
 
 use crate::services::{
     auth::AuthService, auto_score::AutoScoreService, data::DataService, logger::LoggerService,
-    permission::PermissionService, security::SecurityService, settings::SettingsService,
-    theme::ThemeService,
+    permission::PermissionService,
+    plugin::{PluginRegistry, SafePluginRegistry},
+    security::SecurityService, settings::SettingsService, theme::ThemeService,
 };
 
 pub struct AppState {
@@ -19,6 +20,8 @@ pub struct AppState {
     pub auto_score: Arc<RwLock<AutoScoreService>>,
     pub logger: Arc<RwLock<LoggerService>>,
     pub data: Arc<RwLock<DataService>>,
+    /// 可拆卸功能模块的启用状态注册表
+    pub plugins: SafePluginRegistry,
     pub app_handle: AppHandle,
 }
 
@@ -32,6 +35,7 @@ impl AppState {
         let auto_score = Arc::new(RwLock::new(AutoScoreService::new()));
         let logger = Arc::new(RwLock::new(LoggerService::new()));
         let data = Arc::new(RwLock::new(DataService::new()));
+        let plugins = Arc::new(RwLock::new(PluginRegistry::new()));
         let db = Arc::new(RwLock::new(None));
 
         Self {
@@ -44,6 +48,7 @@ impl AppState {
             auto_score,
             logger,
             data,
+            plugins,
             app_handle,
         }
     }

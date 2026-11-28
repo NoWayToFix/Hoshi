@@ -15,6 +15,7 @@ import {
 import { SearchOutlined, DeleteOutlined, UndoOutlined } from "@ant-design/icons"
 import { useTranslation } from "react-i18next"
 import { match, pinyin } from "pinyin-pro"
+import { Slot, useSlotAvailable, usePlugins } from "../core/plugin"
 import { getAvatarFromExtraJson } from "../utils/studentAvatar"
 import { useResponsive } from "../hooks/useResponsive"
 
@@ -97,6 +98,10 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
   const breakpoint = useResponsive()
   const isMobile = breakpoint === "xs" || breakpoint === "sm"
   const isTablet = breakpoint === "md"
+  // 软键盘面板与奖品兑换入口由插件提供，拆卸后自动隐藏
+  const keyboardAvailable = useSlotAvailable("home:search-keyboard")
+  const { isPluginEnabled } = usePlugins()
+  const rewardAvailable = isPluginEnabled("plugin-reward")
   const [students, setStudents] = useState<student[]>([])
   const [reasons, setReasons] = useState<reason[]>([])
   const [rewards, setRewards] = useState<rewardSetting[]>([])
@@ -160,41 +165,44 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
     return py ? py.toUpperCase() : "#"
   }
 
-  const fetchData = useCallback(async (silent = false) => {
-    if (!(window as any).api) return
-    const requestId = ++fetchRequestIdRef.current
-    logHome("fetchData:start", { requestId, silent })
-    if (!silent) setLoading(true)
-    const [stuRes, reaRes, rewRes] = await Promise.all([
-      (window as any).api.queryStudents({}),
-      (window as any).api.queryReasons(),
-      (window as any).api.rewardSettingQuery(),
-    ])
-    if (requestId !== fetchRequestIdRef.current) return
+  const fetchData = useCallback(
+    async (silent = false) => {
+      if (!(window as any).api) return
+      const requestId = ++fetchRequestIdRef.current
+      logHome("fetchData:start", { requestId, silent })
+      if (!silent) setLoading(true)
+      const [stuRes, reaRes, rewRes] = await Promise.all([
+        (window as any).api.queryStudents({}),
+        (window as any).api.queryReasons(),
+        rewardAvailable ? (window as any).api.rewardSettingQuery() : Promise.resolve(null),
+      ])
+      if (requestId !== fetchRequestIdRef.current) return
 
-    logHome("fetchData:response", {
-      requestId,
-      silent,
-      studentsSuccess: Boolean(stuRes?.success),
-      studentsCount: Array.isArray(stuRes?.data) ? stuRes.data.length : 0,
-      reasonsSuccess: Boolean(reaRes?.success),
-      reasonsCount: Array.isArray(reaRes?.data) ? reaRes.data.length : 0,
-    })
+      logHome("fetchData:response", {
+        requestId,
+        silent,
+        studentsSuccess: Boolean(stuRes?.success),
+        studentsCount: Array.isArray(stuRes?.data) ? stuRes.data.length : 0,
+        reasonsSuccess: Boolean(reaRes?.success),
+        reasonsCount: Array.isArray(reaRes?.data) ? reaRes.data.length : 0,
+      })
 
-    if (stuRes.success) {
-      const enrichedStudents = (stuRes.data as student[]).map((s) => ({
-        ...s,
-        avatarUrl: getAvatarFromExtraJson(s.extra_json),
-        pinyinName: pinyin(s.name, { toneType: "none" }).toLowerCase(),
-        pinyinInitials: pinyin(s.name, { pattern: "first", toneType: "none" }).toLowerCase(),
-        pinyinFirst: getFirstLetter(s.name),
-      }))
-      setStudents(enrichedStudents)
-    }
-    if (reaRes.success) setReasons(reaRes.data)
-    if (rewRes.success) setRewards(rewRes.data)
-    if (!silent) setLoading(false)
-  }, [])
+      if (stuRes.success) {
+        const enrichedStudents = (stuRes.data as student[]).map((s) => ({
+          ...s,
+          avatarUrl: getAvatarFromExtraJson(s.extra_json),
+          pinyinName: pinyin(s.name, { toneType: "none" }).toLowerCase(),
+          pinyinInitials: pinyin(s.name, { pattern: "first", toneType: "none" }).toLowerCase(),
+          pinyinFirst: getFirstLetter(s.name),
+        }))
+        setStudents(enrichedStudents)
+      }
+      if (reaRes.success) setReasons(reaRes.data)
+      if (rewardAvailable && rewRes?.success) setRewards(rewRes.data)
+      if (!silent) setLoading(false)
+    },
+    [rewardAvailable]
+  )
 
   const fetchLatestEvent = useCallback(async () => {
     if (!(window as any).api) return
@@ -291,6 +299,15 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
     }
   }, [disableSearchKeyboard, showPinyinKeyboard])
 
+  // 奖品插件被拆卸时退出兑换模式
+  useEffect(() => {
+    if (!rewardAvailable && rewardMode) {
+      setRewardMode(false)
+      setRewardStudent(null)
+      setRewardModalVisible(false)
+    }
+  }, [rewardAvailable, rewardMode])
+
   useEffect(() => {
     const onDocumentClick = (e: MouseEvent) => {
       const target = e.target as Node | null
@@ -325,30 +342,6 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
       return prev.filter((id) => validIds.has(id))
     })
   }, [students])
-
-  const t9KeyRows = [
-    [
-      { digit: "2", letters: "ABC" },
-      { digit: "3", letters: "DEF" },
-      { digit: "4", letters: "GHI" },
-    ],
-    [
-      { digit: "5", letters: "JKL" },
-      { digit: "6", letters: "MNO" },
-      { digit: "7", letters: "PQRS" },
-    ],
-    [
-      { digit: "8", letters: "TUV" },
-      { digit: "9", letters: "WXYZ" },
-      { digit: "⌫", letters: "" },
-    ],
-  ]
-
-  const qwertyKeyRows = [
-    ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-    ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
-    ["z", "x", "c", "v", "b", "n", "m", "⌫"],
-  ]
 
   const toT9Digits = (text: string) =>
     text
@@ -2201,72 +2194,15 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
               allowClear
               style={{ width: "100%" }}
             />
-            {!disableSearchKeyboard && showPinyinKeyboard && (
-              <div
-                style={{
-                  position: "absolute",
-                  top: "calc(100% + 8px)",
-                  left: isPortraitMode ? "0" : "50%",
-                  transform: isPortraitMode ? "none" : "translateX(-50%)",
-                  width: isPortraitMode
-                    ? `min(calc(100vw - 32px), ${searchKeyboardLayout === "qwerty26" ? "288px" : "220px"})`
-                    : searchKeyboardLayout === "qwerty26"
-                      ? "288px"
-                      : "220px",
-                  padding: "8px",
-                  borderRadius: "10px",
-                  border: "1px solid var(--ss-border-color)",
-                  backgroundColor: "var(--ss-card-bg)",
-                  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
-                  zIndex: 20,
+            {keyboardAvailable && !disableSearchKeyboard && showPinyinKeyboard && (
+              <Slot
+                name="home:search-keyboard"
+                context={{
+                  layout: searchKeyboardLayout,
+                  isPortraitMode,
+                  onKeyPress: handleSearchKeyPress,
                 }}
-              >
-                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                  {searchKeyboardLayout === "qwerty26"
-                    ? qwertyKeyRows.map((row, rowIndex) => (
-                        <div
-                          key={`qwerty-row-${rowIndex}`}
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: `repeat(${row.length}, 1fr)`,
-                            gap: "7px",
-                          }}
-                        >
-                          {row.map((keyItem) => (
-                            <Button
-                              key={keyItem}
-                              size="small"
-                              onClick={() => handleSearchKeyPress(keyItem)}
-                              style={{ height: "32px", fontSize: "12px", padding: 0 }}
-                            >
-                              {keyItem === "⌫" ? "⌫" : keyItem.toUpperCase()}
-                            </Button>
-                          ))}
-                        </div>
-                      ))
-                    : t9KeyRows.map((row, rowIndex) => (
-                        <div
-                          key={`pinyin-row-${rowIndex}`}
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(3, 1fr)",
-                            gap: "6px",
-                          }}
-                        >
-                          {row.map((keyItem) => (
-                            <Button
-                              key={keyItem.digit}
-                              size="small"
-                              onClick={() => handleSearchKeyPress(keyItem.digit)}
-                              style={{ height: "28px", fontSize: "11px", padding: 0 }}
-                            >
-                              {keyItem.digit === "⌫" ? "⌫" : `${keyItem.digit} ${keyItem.letters}`}
-                            </Button>
-                          ))}
-                        </div>
-                      ))}
-                </div>
-              </div>
+              />
             )}
           </div>
 
@@ -2316,16 +2252,18 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
           >
             {t("home.undoLastAction")}
           </Button>
-          <Button
-            type={rewardMode ? "default" : "primary"}
-            onClick={handleToggleRewardMode}
-            disabled={!canEdit}
-            style={{
-              flexShrink: isMobile ? 1 : 0,
-            }}
-          >
-            {rewardMode ? t("rewardExchange.exitMode") : t("rewardExchange.enterMode")}
-          </Button>
+          {rewardAvailable && (
+            <Button
+              type={rewardMode ? "default" : "primary"}
+              onClick={handleToggleRewardMode}
+              disabled={!canEdit}
+              style={{
+                flexShrink: isMobile ? 1 : 0,
+              }}
+            >
+              {rewardMode ? t("rewardExchange.exitMode") : t("rewardExchange.enterMode")}
+            </Button>
+          )}
           {batchToolbar}
         </Space>
       </div>

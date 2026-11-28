@@ -320,7 +320,7 @@
       "environment": "Environment",
       "toggleDevTools": "Toggle Developer Tools",
       "license": "Hoshi is licensed under GPL3.0",
-      "copyRightText": "CopyRight © 2025-{{year}} SECTL"
+      "copyRightText": "Copyright © 2025-{{year}} SECTL"
     }
   },
   "sidebar": {
@@ -334,6 +334,7 @@
     "autoScore": "Auto Score",
     "rewardExchange": "Reward Exchange",
     "rewardSettings": "Reward Settings",
+    "plugins": "Plugins",
     "settings": "Settings",
     "remoteDb": "Remote Database",
     "refreshStatus": "Refresh Status",

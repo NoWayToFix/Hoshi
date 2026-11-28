@@ -9,6 +9,8 @@ use crate::services::{
 use crate::state::AppState;
 
 use super::response::IpcResponse;
+use crate::module_guard;
+use crate::services::plugin::HoshiModule;
 
 fn check_admin_permission(
     permissions: &mut crate::services::PermissionService,
@@ -56,6 +58,7 @@ pub async fn auto_score_get_rules(
     sender_id: Option<u32>,
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<Vec<AutoScoreRule>>, String> {
+    module_guard!(HoshiModule::AutoScore, state);
     {
         let state_guard = state.read();
         let mut permissions = state_guard.permissions.write();
@@ -77,6 +80,7 @@ pub async fn auto_score_add_rule(
     app_handle: AppHandle,
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<i32>, String> {
+    module_guard!(HoshiModule::AutoScore, state);
     {
         let state_guard = state.read();
         let mut permissions = state_guard.permissions.write();
@@ -129,6 +133,7 @@ pub async fn auto_score_update_rule(
     app_handle: AppHandle,
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<bool>, String> {
+    module_guard!(HoshiModule::AutoScore, state);
     {
         let state_guard = state.read();
         let mut permissions = state_guard.permissions.write();
@@ -187,6 +192,7 @@ pub async fn auto_score_delete_rule(
     app_handle: AppHandle,
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<bool>, String> {
+    module_guard!(HoshiModule::AutoScore, state);
     {
         let state_guard = state.read();
         let mut permissions = state_guard.permissions.write();
@@ -232,6 +238,7 @@ pub async fn auto_score_toggle_rule(
     app_handle: AppHandle,
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<bool>, String> {
+    module_guard!(HoshiModule::AutoScore, state);
     {
         let state_guard = state.read();
         let mut permissions = state_guard.permissions.write();
@@ -275,6 +282,7 @@ pub async fn auto_score_get_status(
     sender_id: Option<u32>,
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<AutoScoreStatus>, String> {
+    module_guard!(HoshiModule::AutoScore, state);
     {
         let state_guard = state.read();
         let mut permissions = state_guard.permissions.write();
@@ -296,6 +304,7 @@ pub async fn auto_score_sort_rules(
     app_handle: AppHandle,
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<bool>, String> {
+    module_guard!(HoshiModule::AutoScore, state);
     {
         let state_guard = state.read();
         let mut permissions = state_guard.permissions.write();

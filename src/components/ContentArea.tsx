@@ -4,32 +4,23 @@ import { MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons"
 import { Routes, Route, Navigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { WindowControls } from "./WindowControls"
+import { useActiveRoutes } from "../core/plugin"
 
 const loadHome = () => import("./Home")
 const loadStudentManager = () => import("./StudentManager")
 const loadSettings = () => import("./Settings")
 const loadReasonManager = () => import("./ReasonManager")
 const loadScoreManager = () => import("./ScoreManager")
-const loadLeaderboard = () => import("./Leaderboard")
-const loadSettlementHistory = () => import("./SettlementHistory")
-const loadAutoScoreManager = () => import("./AutoScoreManager")
-const loadRewardSettings = () => import("./RewardSettings")
-const loadBoardManager = () => import("./BoardManager")
+const loadPluginManager = () => import("../core/components/Plugins/PluginManagerView")
 
 const Home = lazy(() => loadHome().then((m) => ({ default: m.Home })))
 const StudentManager = lazy(() => loadStudentManager().then((m) => ({ default: m.StudentManager })))
 const Settings = lazy(() => loadSettings().then((m) => ({ default: m.Settings })))
 const ReasonManager = lazy(() => loadReasonManager().then((m) => ({ default: m.ReasonManager })))
 const ScoreManager = lazy(() => loadScoreManager().then((m) => ({ default: m.ScoreManager })))
-const Leaderboard = lazy(() => loadLeaderboard().then((m) => ({ default: m.Leaderboard })))
-const SettlementHistory = lazy(() =>
-  loadSettlementHistory().then((m) => ({ default: m.SettlementHistory }))
+const PluginManagerView = lazy(() =>
+  loadPluginManager().then((m) => ({ default: m.PluginManagerView }))
 )
-const AutoScoreManager = lazy(() =>
-  loadAutoScoreManager().then((m) => ({ default: m.AutoScoreManager }))
-)
-const RewardSettings = lazy(() => loadRewardSettings().then((m) => ({ default: m.RewardSettings })))
-const BoardManager = lazy(() => loadBoardManager().then((m) => ({ default: m.BoardManager })))
 
 const warmupRouteChunks = () =>
   Promise.allSettled([
@@ -38,11 +29,7 @@ const warmupRouteChunks = () =>
     loadSettings(),
     loadReasonManager(),
     loadScoreManager(),
-    loadLeaderboard(),
-    loadSettlementHistory(),
-    loadAutoScoreManager(),
-    loadRewardSettings(),
-    loadBoardManager(),
+    loadPluginManager(),
   ])
 
 const { Content } = Layout
@@ -73,6 +60,7 @@ export function ContentArea({
   onToggleSidebar,
 }: ContentAreaProps): React.JSX.Element {
   const { t } = useTranslation()
+  const activeRoutes = useActiveRoutes()
 
   useEffect(() => {
     let cancelled = false
@@ -234,16 +222,21 @@ export function ContentArea({
               path="/score"
               element={<ScoreManager canEdit={permission === "admin" || permission === "points"} />}
             />
-            <Route path="/boards" element={<BoardManager canManage={permission === "admin"} />} />
-            <Route path="/leaderboard" element={<Leaderboard />} />
-            <Route path="/settlements" element={<SettlementHistory />} />
             <Route path="/reasons" element={<ReasonManager canEdit={permission === "admin"} />} />
-            <Route path="/auto-score" element={<AutoScoreManager />} />
-            <Route
-              path="/reward-settings"
-              element={<RewardSettings canEdit={permission === "admin"} />}
-            />
+            <Route path="/plugins" element={<PluginManagerView />} />
             <Route path="/settings" element={<Settings permission={permission} />} />
+
+            {/* 动态挂载已启用插件的路由（按权限过滤，render 惰性求值） */}
+            {activeRoutes
+              .filter((r) => !r.permission || r.permission.includes(permission))
+              .map((r) => (
+                <Route
+                  key={r.path}
+                  path={r.path}
+                  element={r.render ? r.render({ permission }) : r.element}
+                />
+              ))}
+
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

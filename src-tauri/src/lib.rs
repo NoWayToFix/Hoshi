@@ -120,6 +120,8 @@ pub fn run() {
             register_url_protocol,
             app_quit,
             app_restart,
+            plugin_get_enabled,
+            plugin_set_enabled,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -298,6 +300,8 @@ fn setup_database(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             "Database bootstrap completed, sqlite settings db: {}",
             db_path_str
         );
+        // settings 初始化完成后恢复插件启用集
+        crate::services::plugin::restore_registry_from_settings(&handle.state::<crate::state::SafeAppState>());
     }
 
     Ok(())

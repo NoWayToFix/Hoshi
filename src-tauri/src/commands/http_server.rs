@@ -76,6 +76,10 @@ pub async fn http_server_start(
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<HttpServerStartResult>, String> {
     check_admin_permission(&state)?;
+    {
+        let state_guard = state.read();
+        crate::services::plugin::HoshiModule::HttpServer.guard(&state_guard.plugins.read())?;
+    }
 
     let mut server_state = HTTP_SERVER_STATE.lock().await;
 
@@ -105,20 +109,21 @@ pub async fn http_server_start(
 }
 
 #[tauri::command]
+pub async fn stop_http_server_internal(
+    _state: &Arc<RwLock<AppState>>,
+) -> Result<(), String> {
+    let mut server_state = HTTP_SERVER_STATE.lock().await;
+    server_state.is_running = false;
+    server_state.url = None;
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn http_server_stop(
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<()>, String> {
     check_admin_permission(&state)?;
-
-    let mut server_state = HTTP_SERVER_STATE.lock().await;
-
-    if !server_state.is_running {
-        return Ok(IpcResponse::success_empty());
-    }
-
-    server_state.is_running = false;
-    server_state.url = None;
-
+    stop_http_server_internal(state.inner()).await?;
     Ok(IpcResponse::success_empty())
 }
 

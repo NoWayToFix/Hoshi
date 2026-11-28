@@ -6,15 +6,14 @@ import {
   UnorderedListOutlined,
   HomeOutlined,
   SyncOutlined,
-  FileTextOutlined,
   CloudOutlined,
   UploadOutlined,
-  AppstoreAddOutlined,
-  ApartmentOutlined,
+  BlockOutlined,
 } from "@ant-design/icons"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import appLogo from "../assets/logoHD.svg"
+import { useActiveMenuItems } from "../core/plugin"
 
 const { Sider } = Layout
 
@@ -146,62 +145,63 @@ export function Sidebar({
     }
   }
 
-  const menuItems = [
-    {
-      key: "home",
-      icon: <HomeOutlined />,
-      label: t("sidebar.home"),
-    },
-    {
-      key: "students",
-      icon: <UserOutlined />,
-      label: t("sidebar.students"),
-      disabled: permission !== "admin",
-    },
-    {
-      key: "score",
-      icon: <HistoryOutlined />,
-      label: t("sidebar.score"),
-    },
-    {
-      key: "auto-score",
-      icon: <SyncOutlined />,
-      label: t("sidebar.autoScore"),
-    },
-    {
-      key: "reward-settings",
-      icon: <AppstoreAddOutlined />,
-      label: t("sidebar.rewardSettings"),
-      disabled: permission !== "admin",
-    },
-    {
-      key: "boards",
-      icon: <ApartmentOutlined />,
-      label: t("sidebar.boards"),
-    },
-    {
-      key: "leaderboard",
-      icon: <UnorderedListOutlined />,
-      label: t("sidebar.leaderboard"),
-    },
-    {
-      key: "settlements",
-      icon: <FileTextOutlined />,
-      label: t("sidebar.settlements"),
-    },
-    {
-      key: "reasons",
-      icon: <UnorderedListOutlined />,
-      label: t("sidebar.reasons"),
-      disabled: permission !== "admin",
-    },
-    {
-      key: "settings",
-      icon: <SettingOutlined />,
-      label: t("sidebar.settings"),
-      disabled: permission !== "admin",
-    },
-  ]
+  const pluginMenuItems = useActiveMenuItems()
+
+  const menuItems = useMemo(() => {
+    // 核心菜单项：保留最基础的和积分有关的功能
+    const coreTopItems = [
+      {
+        key: "home",
+        icon: <HomeOutlined />,
+        label: t("sidebar.home"),
+      },
+      {
+        key: "score",
+        icon: <HistoryOutlined />,
+        label: t("sidebar.score"),
+      },
+      {
+        key: "students",
+        icon: <UserOutlined />,
+        label: t("sidebar.students"),
+        disabled: permission !== "admin",
+      },
+      {
+        key: "reasons",
+        icon: <UnorderedListOutlined />,
+        label: t("sidebar.reasons"),
+        disabled: permission !== "admin",
+      },
+    ]
+
+    // 动态插件菜单项（可随时启用/拆卸；按权限过滤，labelKey 优先走 i18n）
+    const pluginItems = pluginMenuItems
+      .filter((item) => !item.permission || item.permission.includes(permission))
+      .map((item) => ({
+        key: item.key,
+        icon: item.icon,
+        label: item.labelKey ? t(item.labelKey, item.label) : item.label,
+        disabled: item.disabled,
+      }))
+
+    // 核心系统管理项
+    const coreBottomItems = [
+      {
+        key: "plugins",
+        icon: <BlockOutlined />,
+        label: t("sidebar.plugins", "功能插件"),
+        disabled: permission !== "admin",
+      },
+      {
+        key: "settings",
+        icon: <SettingOutlined />,
+        label: t("sidebar.settings"),
+        disabled: permission !== "admin",
+      },
+    ]
+
+    return [...coreTopItems, ...pluginItems, ...coreBottomItems]
+  }, [permission, pluginMenuItems, t])
 
   const showFloatingPanel = floatingExpand && collapsed && floatingExpanded
 

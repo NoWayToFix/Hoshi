@@ -67,16 +67,8 @@ function MainContent(): React.JSX.Element {
   const activeMenu = useMemo(() => {
     const p = location.pathname
     if (p === "/" || p.startsWith("/home")) return "home"
-    if (p.startsWith("/students")) return "students"
-    if (p.startsWith("/score")) return "score"
-    if (p.startsWith("/boards")) return "boards"
-    if (p.startsWith("/leaderboard")) return "leaderboard"
-    if (p.startsWith("/settlements")) return "settlements"
-    if (p.startsWith("/reasons")) return "reasons"
-    if (p.startsWith("/auto-score")) return "auto-score"
-    if (p.startsWith("/reward-settings")) return "reward-settings"
-    if (p.startsWith("/settings")) return "settings"
-    return "home"
+    const segments = p.split("/").filter(Boolean)
+    return segments[0] || "home"
   }, [location.pathname])
 
   useEffect(() => {
@@ -302,16 +294,11 @@ function MainContent(): React.JSX.Element {
 
   const onMenuChange = (v: string) => {
     const key = String(v)
-    if (key === "home") navigate("/")
-    if (key === "students") navigate("/students")
-    if (key === "score") navigate("/score")
-    if (key === "boards") navigate("/boards")
-    if (key === "leaderboard") navigate("/leaderboard")
-    if (key === "settlements") navigate("/settlements")
-    if (key === "reasons") navigate("/reasons")
-    if (key === "auto-score") navigate("/auto-score")
-    if (key === "reward-settings") navigate("/reward-settings")
-    if (key === "settings") navigate("/settings")
+    if (key === "home") {
+      navigate("/")
+    } else {
+      navigate(`/${key}`)
+    }
   }
 
   const toggleSidebar = () => {
@@ -417,8 +404,8 @@ function MainContent(): React.JSX.Element {
                 <div>
                   <b>{item.table}</b> / <b>{item.key}</b>
                 </div>
-                <div>本地: {item.local_summary}</div>
-                <div>远程: {item.remote_summary}</div>
+                <div>本地：{item.local_summary}</div>
+                <div>远程：{item.remote_summary}</div>
               </div>
             ))}
             {syncConflicts.length > 30 && <div>仅显示前 30 条冲突...</div>}

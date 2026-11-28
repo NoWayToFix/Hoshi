@@ -14,6 +14,8 @@ use crate::state::AppState;
 
 use super::database::realtime_dual_write_sync;
 use super::response::IpcResponse;
+use crate::module_guard;
+use crate::services::plugin::HoshiModule;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RewardSettingDto {
@@ -81,6 +83,7 @@ fn require_permission(
 pub async fn reward_setting_query(
     state: State<'_, Arc<RwLock<AppState>>>,
 ) -> Result<IpcResponse<Vec<RewardSettingDto>>, String> {
+    module_guard!(HoshiModule::Reward, state);
     if require_permission(&state, PermissionLevel::View).is_err() {
         return Ok(IpcResponse::error("Permission denied: view required"));
     }
@@ -117,6 +120,7 @@ pub async fn reward_setting_create(
     state: State<'_, Arc<RwLock<AppState>>>,
     data: CreateRewardSettingData,
 ) -> Result<IpcResponse<i32>, String> {
+    module_guard!(HoshiModule::Reward, state);
     if require_permission(&state, PermissionLevel::Admin).is_err() {
         return Ok(IpcResponse::error("Permission denied: admin required"));
     }
@@ -170,6 +174,7 @@ pub async fn reward_setting_update(
     id: i32,
     data: UpdateRewardSettingData,
 ) -> Result<IpcResponse<()>, String> {
+    module_guard!(HoshiModule::Reward, state);
     if require_permission(&state, PermissionLevel::Admin).is_err() {
         return Ok(IpcResponse::error("Permission denied: admin required"));
     }
@@ -229,6 +234,7 @@ pub async fn reward_setting_delete(
     state: State<'_, Arc<RwLock<AppState>>>,
     id: i32,
 ) -> Result<IpcResponse<()>, String> {
+    module_guard!(HoshiModule::Reward, state);
     if require_permission(&state, PermissionLevel::Admin).is_err() {
         return Ok(IpcResponse::error("Permission denied: admin required"));
     }
@@ -257,6 +263,7 @@ pub async fn reward_redeem(
     state: State<'_, Arc<RwLock<AppState>>>,
     data: RedeemRewardData,
 ) -> Result<IpcResponse<RedeemRewardResult>, String> {
+    module_guard!(HoshiModule::Reward, state);
     if require_permission(&state, PermissionLevel::Points).is_err() {
         return Ok(IpcResponse::error("Permission denied: points required"));
     }
@@ -336,6 +343,7 @@ pub async fn reward_redemption_query(
     state: State<'_, Arc<RwLock<AppState>>>,
     params: Option<QueryRewardRedemptionsParams>,
 ) -> Result<IpcResponse<Vec<RewardRedemptionDto>>, String> {
+    module_guard!(HoshiModule::Reward, state);
     if require_permission(&state, PermissionLevel::View).is_err() {
         return Ok(IpcResponse::error("Permission denied: view required"));
     }

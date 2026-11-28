@@ -14,6 +14,8 @@ import {
   message,
 } from "antd"
 import { ThemeQuickSettings } from "./ThemeQuickSettings"
+import { PluginManagerView } from "../core/components/Plugins/PluginManagerView"
+import { Slot } from "../core/plugin"
 import { useTranslation } from "react-i18next"
 import { changeLanguage, getCurrentLanguage, languageOptions, AppLanguage } from "../i18n"
 import { useResponsive } from "../hooks/useResponsive"
@@ -595,6 +597,15 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
 
   const tabItems = [
     {
+      key: "plugins",
+      label: t("sidebar.plugins", "功能插件"),
+      children: (
+        <Card style={{ backgroundColor: "var(--ss-card-bg)", color: "var(--ss-text-main)" }}>
+          <PluginManagerView />
+        </Card>
+      ),
+    },
+    {
       key: "appearance",
       label: t("settings.tabs.appearance"),
       children: (
@@ -625,6 +636,9 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
           <Divider />
 
           <ThemeQuickSettings />
+
+          {/* 主题工坊由 plugin-theme-customizer 提供；拆卸时为空 */}
+          <Slot name="settings:theme-editor" context={{ canAdmin }} />
 
           <Divider />
 

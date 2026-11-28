@@ -45,9 +45,9 @@
       "entry": {
         "title": "开始配置",
         "description": "请选择接下来要进行的操作",
-        "enterOobe": "进入OOBE",
-        "connectPostgresAutoSync": "连接PostgreSQL自动同步",
-        "skipDirect": "跳过OOBE，直接进入"
+        "enterOobe": "进入 OOBE",
+        "connectPostgresAutoSync": "连接 PostgreSQL 自动同步",
+        "skipDirect": "跳过 OOBE，直接进入"
       },
       "postgresql": {
         "title": "连接 PostgreSQL",
@@ -83,7 +83,7 @@
         "description": "添加学生名单以便开始积分管理",
         "import": "导入名单",
         "manual": "手动添加",
-        "importHint": "支持 Excel (.xlsx) 或 JSON 文件",
+        "importHint": "支持 Excel（.xlsx）或 JSON 文件",
         "manualHint": "支持粘贴多行文本，一行一个姓名",
         "dragDrop": "拖拽文件到此处，或点击选择",
         "supportedFormats": "支持 .xlsx, .json 格式",
@@ -152,9 +152,9 @@
     },
     "interfaceZoom": "界面缩放",
     "zoomOptions": {
-      "small70": "小 (70%)",
-      "default100": "默认 (100%)",
-      "large150": "大 (150%)"
+      "small70": "小（70%）",
+      "default100": "默认（100%）",
+      "large150": "大（150%）"
     },
     "general": {
       "saved": "已保存",
@@ -244,7 +244,7 @@
       "exportLogs": "导出日志",
       "clearLogs": "清空日志",
       "logsCleared": "日志已清空",
-      "systemLogs": "系统日志 (最后200条)",
+      "systemLogs": "系统日志（最后 200 条）",
       "noLogs": "暂无日志",
       "logLevelUpdated": "日志级别已更新",
       "readLogsFailed": "读取日志失败",
@@ -256,19 +256,19 @@
       "clearFailed": "清空失败",
       "confirmSettlement": "确认结算并重新开始？",
       "settlementConfirm1": "将把当前未结算的积分记录归档为一个阶段，并将所有学生当前积分清零。",
-      "settlementConfirm2": "学生名单不变；结算后的历史在「结算历史」页面查看。",
+      "settlementConfirm2": "学生名单不变；结算后的历史在“结算历史”页面查看。",
       "settlementSuccess": "结算成功，已重新开始积分",
       "settlementFailed": "结算失败",
       "settle": "结算",
       "logLevels": {
-        "debug": "DEBUG (调试)",
-        "info": "INFO (信息)",
-        "warn": "WARN (警告)",
-        "error": "ERROR (错误)"
+        "debug": "DEBUG（调试）",
+        "info": "INFO（信息）",
+        "warn": "WARN（警告）",
+        "error": "ERROR（错误）"
       }
     },
     "url": {
-      "title": "URL 协议 (hoshi://)",
+      "title": "URL 协议（hoshi://）",
       "protocol": "URL 协议",
       "description": "可以通过 URL 链接唤起 Hoshi 并执行操作，例如：",
       "register": "注册 URL 协议",
@@ -316,11 +316,11 @@
       "copyright": "版权",
       "ipcStatus": "IPC 状态",
       "ipcConnected": "已连接",
-      "ipcDisconnected": "未连接 (Preload 失败)",
+      "ipcDisconnected": "未连接（Preload 失败）",
       "environment": "环境",
       "toggleDevTools": "切换开发者工具",
-      "license": "Hoshi遵循GPL3.0协议",
-      "copyRightText": "CopyRight © 2025-{{year}} SECTL"
+      "license": "Hoshi 遵循 GPL 3.0 协议",
+      "copyRightText": "Copyright © 2025-{{year}} SECTL"
     }
   },
   "sidebar": {
@@ -334,6 +334,7 @@
     "autoScore": "自动加分",
     "rewardExchange": "奖励兑换",
     "rewardSettings": "奖励设置",
+    "plugins": "功能插件",
     "settings": "系统设置",
     "remoteDb": "远程数据库",
     "refreshStatus": "刷新状态",
@@ -404,7 +405,7 @@
     "quickOptions": "快捷选项",
     "adjustPoints": "调整分值",
     "customPoints": "自定义分值",
-    "customPointsHint": "可在输入框微调特输入任意分值",
+    "customPointsHint": "可在输入框微调或输入任意分值",
     "reason": "操作理由",
     "reasonPlaceholder": "输入加分/扣分的原因（可选）",
     "preview": "变更预览",
@@ -528,9 +529,9 @@
     "deleteConfirm": "确认删除该理由？",
     "addTitle": "添加理由",
     "addConfirm": "添加",
-    "categoryPlaceholder": "例如: 学习, 纪律",
+    "categoryPlaceholder": "例如：学习、纪律",
     "contentPlaceholder": "请输入理由",
-    "pointsPlaceholder": "例如: 2 或 -2",
+    "pointsPlaceholder": "例如：2 或 -2",
     "contentRequired": "请输入理由内容",
     "pointsRequired": "请输入预设分值",
     "reasonExists": "该分类下已存在相同理由",
@@ -553,7 +554,7 @@
     "costLabel": "消耗积分：{{points}}",
     "redeemNow": "立即兑换",
     "noAffordableRewards": "当前没有可兑换的奖励，请先积累积分。",
-    "redeemSuccess": "{{student}} 成功兑换「{{reward}}」，消耗 {{points}} 分",
+    "redeemSuccess": "{{student}} 成功兑换“{{reward}}”，消耗 {{points}} 分",
     "redeemFailed": "兑换失败",
     "recordsTitle": "兑换记录",
     "recordStudent": "学生",
@@ -578,7 +579,7 @@
     "updateFailed": "奖励更新失败",
     "deleteSuccess": "奖励删除成功",
     "deleteFailed": "奖励删除失败",
-    "deleteConfirm": "确认删除奖励「{{name}}」？"
+    "deleteConfirm": "确认删除奖励“{{name}}”？"
   },
   "board": {
     "title": "看板",
@@ -664,7 +665,7 @@
     "title": "结算历史",
     "phase": "阶段 #{{id}}",
     "viewLeaderboard": "查看排行榜",
-    "recordCount": "记录数: {{count}}",
+    "recordCount": "记录数：{{count}}",
     "noRecords": "暂无结算记录",
     "noSettlements": "暂无结算记录",
     "back": "返回",
