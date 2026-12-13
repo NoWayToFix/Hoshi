@@ -4,10 +4,15 @@ use std::sync::Arc;
 use tauri::AppHandle;
 
 use crate::services::{
-    auth::AuthService, auto_score::AutoScoreService, data::DataService, logger::LoggerService,
+    auth::AuthService,
+    auto_score::AutoScoreService,
+    data::DataService,
+    logger::LoggerService,
     permission::PermissionService,
     plugin::{PluginRegistry, SafePluginRegistry},
-    security::SecurityService, settings::SettingsService, theme::ThemeService,
+    security::SecurityService,
+    settings::SettingsService,
+    theme::ThemeService,
 };
 
 pub struct AppState {

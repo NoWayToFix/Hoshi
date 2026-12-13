@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { HolderOutlined } from "@ant-design/icons"
 import { useTranslation } from "react-i18next"
 import RuleComponent from "./autoScore/ruleComponent"
@@ -18,16 +18,33 @@ import {
 } from "antd"
 import type { ColumnsType } from "antd/es/table"
 
+/** 服务端返回的触发器结构（Rust 侧 `AutoScoreTrigger`）。 */
+interface StoredTrigger {
+  event: string
+  value?: string
+  relation?: string
+}
+
+/** 服务端返回的动作结构（Rust 侧 `AutoScoreAction`）。 */
+interface StoredAction {
+  event: string
+  value?: string
+  reason?: string
+}
+
 interface AutoScoreRule {
   id: number
   enabled: boolean
   name: string
   studentNames: string[]
   lastExecuted?: string
-  triggers?: TriggerItem[]
-  actions?: ActionItem[]
+  /** 上次命中的学生集合签名，用于纯标签规则去重（服务端维护，前端只读） */
+  lastMatched?: string
+  triggers?: StoredTrigger[]
+  actions?: StoredAction[]
 }
 
+/** 编辑器内部使用的触发器形态。 */
 interface TriggerItem {
   id: number
   eventName: string
@@ -35,6 +52,7 @@ interface TriggerItem {
   relation: "AND" | "OR"
 }
 
+/** 编辑器内部使用的动作形态。 */
 interface ActionItem {
   id: number
   eventName: string
@@ -79,7 +97,7 @@ export const AutoScoreManager: React.FC = () => {
     return def ? t(def.labelKey) : eventName
   }
 
-  const fetchRules = async () => {
+  const fetchRules = useCallback(async () => {
     if (!(window as any).api) return
 
     setLoading(true)
@@ -113,11 +131,38 @@ export const AutoScoreManager: React.FC = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [messageApi, t])
 
   useEffect(() => {
     fetchRules()
-  }, [])
+  }, [fetchRules])
+
+  // 后台调度器执行规则后会触发数据更新，这时刷新一下，让「最后执行」时间跟上
+  useEffect(() => {
+    if (!(window as any).api?.onDataUpdated) return
+    let unlisten: (() => void) | undefined
+    let disposed = false
+
+    ;(window as any).api
+      .onDataUpdated((payload: { source?: string }) => {
+        if (payload?.source === "auto-score") {
+          fetchRules()
+        }
+      })
+      .then((fn: () => void) => {
+        if (disposed) {
+          fn()
+          return
+        }
+        unlisten = fn
+      })
+      .catch(() => void 0)
+
+    return () => {
+      disposed = true
+      unlisten?.()
+    }
+  }, [fetchRules])
 
   const handleSubmit = async () => {
     if (!(window as any).api) return
@@ -217,15 +262,15 @@ export const AutoScoreManager: React.FC = () => {
     setTriggerList(
       (rule.triggers || []).map((t, index) => ({
         id: index + 1,
-        eventName: t.eventName,
+        eventName: t.event,
         value: t.value || "",
-        relation: t.relation || "AND",
+        relation: t.relation === "OR" ? "OR" : "AND",
       }))
     )
     setActionList(
       (rule.actions || []).map((a, index) => ({
         id: index + 1,
-        eventName: a.eventName,
+        eventName: a.event,
         value: a.value || "",
         reason: a.reason || "",
       }))
@@ -322,7 +367,7 @@ export const AutoScoreManager: React.FC = () => {
         if (!triggers || triggers.length === 0) {
           return <span>{t("common.none")}</span>
         }
-        const triggerLabels = triggers.map((t) => getTriggerLabel(t.eventName))
+        const triggerLabels = triggers.map((tr) => getTriggerLabel(tr.event))
         return (
           <Tooltip title={triggerLabels.join(", ")}>
             <span>{t("autoScore.triggerCount", { count: triggers.length })}</span>
@@ -339,7 +384,7 @@ export const AutoScoreManager: React.FC = () => {
         if (!actions || actions.length === 0) {
           return <span>{t("common.none")}</span>
         }
-        const actionLabels = actions.map((a) => getActionLabel(a.eventName))
+        const actionLabels = actions.map((a) => getActionLabel(a.event))
         return (
           <Tooltip title={actionLabels.join(", ")}>
             <span>{t("autoScore.actionCount", { count: actions.length })}</span>

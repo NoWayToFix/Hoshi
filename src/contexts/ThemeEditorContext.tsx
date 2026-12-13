@@ -8,6 +8,9 @@ interface ThemeEditorContextType {
   startEditing: (theme?: themeConfig) => void
   updateEditingTheme: (updates: Partial<themeConfig>) => void
   updateConfig: (type: "tdesign" | "custom", key: string, value: string) => void
+  updateCustomCss: (css: string) => void
+  updateAntdTokens: (tokens: Record<string, any>) => void
+  resetEditingTheme: () => Promise<void>
   saveEditingTheme: () => Promise<void>
   cancelEditing: () => void
 }
@@ -48,6 +51,47 @@ export const ThemeEditorProvider: React.FC<{ children: React.ReactNode }> = ({ c
     })
   }, [])
 
+  const updateCustomCss = useCallback((css: string) => {
+    setEditingTheme((prev: themeConfig | null) => {
+      if (!prev) return null
+      return {
+        ...prev,
+        config: {
+          ...prev.config,
+          customCss: css,
+        },
+      }
+    })
+  }, [])
+
+  const updateAntdTokens = useCallback((tokens: Record<string, any>) => {
+    setEditingTheme((prev: themeConfig | null) => {
+      if (!prev) return null
+      return {
+        ...prev,
+        config: {
+          ...prev.config,
+          antdTokens: {
+            ...(prev.config.antdTokens || {}),
+            ...tokens,
+          },
+        },
+      }
+    })
+  }, [])
+
+  const resetEditingTheme = useCallback(async () => {
+    if (!editingTheme) return
+    const res = await (window as any).api.resetTheme(editingTheme.id)
+    if (res.success) {
+      await (window as any).api.setTheme(editingTheme.id)
+      setIsEditing(false)
+      setEditingTheme(null)
+    } else {
+      console.error("Failed to reset theme:", res.message)
+    }
+  }, [editingTheme])
+
   const saveEditingTheme = useCallback(async () => {
     if (!editingTheme) return
     const res = await (window as any).api.saveTheme(editingTheme)
@@ -73,6 +117,9 @@ export const ThemeEditorProvider: React.FC<{ children: React.ReactNode }> = ({ c
         startEditing,
         updateEditingTheme,
         updateConfig,
+        updateCustomCss,
+        updateAntdTokens,
+        resetEditingTheme,
         saveEditingTheme,
         cancelEditing,
       }}

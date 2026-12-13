@@ -365,7 +365,11 @@ class MusubiAgentController {
     add("echo", (p) => p)
     add("platform.info", () => ({
       node_id: this.state.nodeId,
-      platform: { runtime: "electron", os: navigator.platform, runtime_version: navigator.userAgent },
+      platform: {
+        runtime: "electron",
+        os: navigator.platform,
+        runtime_version: navigator.userAgent,
+      },
       agent: { runtime: "hoshi-plugin", version: "1.0.0" },
     }))
 
@@ -391,7 +395,9 @@ class MusubiAgentController {
     add("hoshi.students.update", async (p) => {
       const id = toInt(p.id, 0)
       if (!id) throw new MusubiError(-32602, "id required")
-      return requireOk(await services.students.update(id, (p.data as Record<string, unknown>) ?? {}))
+      return requireOk(
+        await services.students.update(id, (p.data as Record<string, unknown>) ?? {})
+      )
     })
     add("hoshi.students.delete", async (p) => {
       const id = toInt(p.id, 0)
@@ -459,7 +465,11 @@ class MusubiAgentController {
     this.abort = new AbortController()
     const signal = this.abort.signal
     const client = new WsRpcClient(this.cfg.url, this.cfg.token)
-    this.setState({ status: "connecting", nodeId: this.cfg.nodeId || undefined, lastError: undefined })
+    this.setState({
+      status: "connecting",
+      nodeId: this.cfg.nodeId || undefined,
+      lastError: undefined,
+    })
 
     void this.run(client, signal)
   }
@@ -501,7 +511,12 @@ class MusubiAgentController {
     }
     if (signal.aborted) return
 
-    this.setState({ status: "registered", nodeId, lastError: undefined, lastHeartbeat: new Date().toISOString() })
+    this.setState({
+      status: "registered",
+      nodeId,
+      lastError: undefined,
+      lastHeartbeat: new Date().toISOString(),
+    })
 
     const heartbeat = this.heartbeatLoop(client, signal, () => nodeId)
     const pull = this.pullLoop(client, signal, () => nodeId)
@@ -760,7 +775,8 @@ function MusubiConfigView() {
             description={
               <span>
                 尚未接入。启动集控引擎（如{" "}
-                <Text code>hubd -addr :8080 -demo 3 -allow-origin "*"</Text>）后点击「接入集控」。
+                <Text code>{'hubd -addr :8080 -demo 3 -allow-origin "*"'}</Text>
+                ）后点击「接入集控」。
               </span>
             }
           />
@@ -771,7 +787,9 @@ function MusubiConfigView() {
               <Descriptions.Item label="节点 ID">{state.nodeId || "-"}</Descriptions.Item>
               <Descriptions.Item label="最近心跳">{state.lastHeartbeat || "-"}</Descriptions.Item>
               <Descriptions.Item label="最近错误">
-                <Text type={state.lastError ? "danger" : "secondary"}>{state.lastError || "无"}</Text>
+                <Text type={state.lastError ? "danger" : "secondary"}>
+                  {state.lastError || "无"}
+                </Text>
               </Descriptions.Item>
             </Descriptions>
             <div>

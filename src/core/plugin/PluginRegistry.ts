@@ -1,4 +1,5 @@
 import React from "react"
+import { invoke } from "@tauri-apps/api/core"
 import { Context } from "../kernel"
 import {
   PluginDefinition,
@@ -6,6 +7,7 @@ import {
   PluginMenuItem,
   PluginContext,
   PluginState,
+  PluginScopeStatus,
   CoreServices,
 } from "./types"
 
@@ -15,8 +17,10 @@ const CONFIGURED_KEY = "hoshi:plugins:configured"
 export class PluginRegistry {
   private plugins: Map<string, PluginDefinition> = new Map()
   private enabledIds: Set<string> = new Set()
-  private cleanupFns: Map<string, (() => void)[]> = new Map()
+  private scopes: Map<string, Context> = new Map()
   private activeContexts: Map<string, PluginContext> = new Map()
+  private statuses: Map<string, PluginScopeStatus> = new Map()
+  private errors: Map<string, string> = new Map()
   private dynamicRoutes: Map<string, PluginRoute[]> = new Map()
   private dynamicMenuItems: Map<string, PluginMenuItem[]> = new Map()
   private dynamicSlots: Map<string, Map<string, React.ComponentType<any>[]>> = new Map()
@@ -49,6 +53,12 @@ export class PluginRegistry {
     } catch (e) {
       console.warn("Failed to persist plugin state:", e)
     }
+    this.syncBackendEnabledState()
+  }
+
+  private syncBackendEnabledState() {
+    if (typeof window === "undefined" || !(window as any).__TAURI_INTERNALS__) return
+    invoke("plugin_set_enabled", { enabledIds: Array.from(this.enabledIds) }).catch(() => void 0)
   }
 
   private notify() {
@@ -74,6 +84,7 @@ export class PluginRegistry {
       return this
     }
     this.plugins.set(plugin.meta.id, plugin)
+    this.statuses.set(plugin.meta.id, "inactive")
 
     // 用户从未主动配置过（首次安装 / 新增插件）时，按 defaultEnabled 决定初始状态；
     // 已配置过的插件保持用户选择不变。
@@ -91,168 +102,179 @@ export class PluginRegistry {
     return this
   }
 
-  private createContext(pluginId: string): {
-    ctx: PluginContext
-    cleanups: (() => void)[]
-  } {
-    const cleanups: (() => void)[] = []
-    const self = this
+  private hasMissingDependencies(plugin: PluginDefinition): boolean {
+    if (!plugin.inject || plugin.inject.length === 0) return false
+    return plugin.inject.some((dep) => (this.services as any)[dep] === undefined)
+  }
 
-    const ctx: PluginContext = {
+  /** 当新服务注册或注销时，重新调度处于 pending 或依赖该服务的插件 */
+  private reconcileDependencies() {
+    this.plugins.forEach((plugin, id) => {
+      if (!this.enabledIds.has(id)) return
+      const status = this.statuses.get(id)
+      const missing = this.hasMissingDependencies(plugin)
+      if (status === "pending" && !missing) {
+        this.activatePlugin(plugin)
+      } else if (status === "active" && missing) {
+        this.deactivatePlugin(id, "pending")
+      }
+    })
+  }
+
+  private createContext(pluginId: string, scope: Context): PluginContext {
+    return {
       pluginId,
-      kernel: this.kernel,
+      kernel: scope,
       services: this.services,
-      registerRoute(route: PluginRoute) {
-        if (!self.dynamicRoutes.has(pluginId)) {
-          self.dynamicRoutes.set(pluginId, [])
+      effect: (callback: () => void) => scope.effect(callback),
+      registerRoute: (route: PluginRoute) => {
+        if (!this.dynamicRoutes.has(pluginId)) {
+          this.dynamicRoutes.set(pluginId, [])
         }
-        self.dynamicRoutes.get(pluginId)!.push(route)
-        self.notify()
+        this.dynamicRoutes.get(pluginId)!.push(route)
+        this.notify()
 
-        const cleanup = () => {
-          const routes = self.dynamicRoutes.get(pluginId) || []
-          self.dynamicRoutes.set(
+        return scope.effect(() => {
+          const routes = this.dynamicRoutes.get(pluginId) || []
+          this.dynamicRoutes.set(
             pluginId,
             routes.filter((r) => r.path !== route.path)
           )
-          self.notify()
-        }
-        cleanups.push(cleanup)
-        return cleanup
+          this.notify()
+        })
       },
-      registerMenuItem(item: PluginMenuItem) {
-        if (!self.dynamicMenuItems.has(pluginId)) {
-          self.dynamicMenuItems.set(pluginId, [])
+      registerMenuItem: (item: PluginMenuItem) => {
+        if (!this.dynamicMenuItems.has(pluginId)) {
+          this.dynamicMenuItems.set(pluginId, [])
         }
-        self.dynamicMenuItems.get(pluginId)!.push(item)
-        self.notify()
+        this.dynamicMenuItems.get(pluginId)!.push(item)
+        this.notify()
 
-        const cleanup = () => {
-          const items = self.dynamicMenuItems.get(pluginId) || []
-          self.dynamicMenuItems.set(
+        return scope.effect(() => {
+          const items = this.dynamicMenuItems.get(pluginId) || []
+          this.dynamicMenuItems.set(
             pluginId,
             items.filter((i) => i.key !== item.key)
           )
-          self.notify()
-        }
-        cleanups.push(cleanup)
-        return cleanup
+          this.notify()
+        })
       },
-      registerSlot(slotName: string, component: React.ComponentType<any>) {
-        if (!self.dynamicSlots.has(pluginId)) {
-          self.dynamicSlots.set(pluginId, new Map())
+      registerSlot: (slotName: string, component: React.ComponentType<any>) => {
+        if (!this.dynamicSlots.has(pluginId)) {
+          this.dynamicSlots.set(pluginId, new Map())
         }
-        const pluginSlotMap = self.dynamicSlots.get(pluginId)!
+        const pluginSlotMap = this.dynamicSlots.get(pluginId)!
         if (!pluginSlotMap.has(slotName)) {
           pluginSlotMap.set(slotName, [])
         }
         pluginSlotMap.get(slotName)!.push(component)
-        self.notify()
+        this.notify()
 
-        const cleanup = () => {
+        return scope.effect(() => {
           const comps = pluginSlotMap.get(slotName) || []
           pluginSlotMap.set(
             slotName,
             comps.filter((c) => c !== component)
           )
-          self.notify()
-        }
-        cleanups.push(cleanup)
-        return cleanup
+          this.notify()
+        })
       },
-      registerService<T = any>(name: string, service: T) {
-        ;(self.services as any)[name] = service
-        self.kernel.effect(() => {
-          if ((self.services as any)[name] === service) {
-            delete (self.services as any)[name]
+      registerService: <T = any>(name: string, service: T) => {
+        ;(this.services as any)[name] = service
+        this.reconcileDependencies()
+
+        return scope.effect(() => {
+          if ((this.services as any)[name] === service) {
+            delete (this.services as any)[name]
+            this.reconcileDependencies()
           }
         })
-        const cleanup = () => {
-          if ((self.services as any)[name] === service) {
-            delete (self.services as any)[name]
-          }
-        }
-        cleanups.push(cleanup)
-        return cleanup
       },
-      on(event: string, listener: (...args: any[]) => void) {
-        self.kernel.on(event, listener)
-        const cleanup = () => {
-          self.kernel.off(event, listener)
+      on: (event: string, listener: (...args: any[]) => void) => {
+        scope.on(event, listener)
+        return () => {
+          scope.off(event, listener)
         }
-        cleanups.push(cleanup)
-        return cleanup
       },
-      emit(event: string, ...args: any[]) {
-        return self.kernel.emit(event, ...args)
+      emit: (event: string, ...args: any[]) => {
+        return scope.emit(event, ...args)
       },
     }
-
-    return { ctx, cleanups }
   }
 
   private activatePlugin(plugin: PluginDefinition) {
     const pluginId = plugin.meta.id
-    if (this.cleanupFns.has(pluginId)) {
+    if (this.scopes.has(pluginId)) {
       this.deactivatePlugin(pluginId)
     }
 
-    const { ctx, cleanups } = this.createContext(pluginId)
+    this.errors.delete(pluginId)
 
-    // 注册静态声明的路由
+    if (this.hasMissingDependencies(plugin)) {
+      this.statuses.set(pluginId, "pending")
+      this.notify()
+      return
+    }
+
+    // 为每个插件创建独立的 EffectScope（子 Context），卸载时一键 dispose
+    const scope = this.kernel.extend()
+    const ctx = this.createContext(pluginId, scope)
+
+    this.scopes.set(pluginId, scope)
+    this.activeContexts.set(pluginId, ctx)
+    this.statuses.set(pluginId, "active")
+
     if (plugin.routes && plugin.routes.length > 0) {
       plugin.routes.forEach((r) => ctx.registerRoute(r))
     }
 
-    // 注册静态声明的菜单项
     if (plugin.menuItems && plugin.menuItems.length > 0) {
       plugin.menuItems.forEach((m) => ctx.registerMenuItem(m))
     }
 
-    // 注册静态声明的插槽
     if (plugin.slots) {
       Object.entries(plugin.slots).forEach(([slotName, comp]) => {
         ctx.registerSlot(slotName, comp)
       })
     }
 
-    // 执行 setup
     try {
       if (plugin.setup) {
         const result = plugin.setup(ctx)
         if (typeof result === "function") {
-          cleanups.push(result)
+          scope.effect(result)
         } else if (result && typeof (result as any).then === "function") {
-          ;(result as Promise<any>).then((fn) => {
-            if (typeof fn === "function") cleanups.push(fn)
-          })
+          ;(result as Promise<any>)
+            .then((fn) => {
+              if (!this.scopes.has(pluginId)) {
+                if (typeof fn === "function") fn()
+                return
+              }
+              if (typeof fn === "function") scope.effect(fn)
+            })
+            .catch((err) => {
+              console.error(`Async setup error for plugin "${pluginId}":`, err)
+              this.errors.set(pluginId, err instanceof Error ? err.message : String(err))
+              this.deactivatePlugin(pluginId, "failed")
+              this.notify()
+            })
         }
       }
     } catch (e) {
       console.error(`Error during plugin setup for "${pluginId}":`, e)
+      this.errors.set(pluginId, e instanceof Error ? e.message : String(e))
+      this.deactivatePlugin(pluginId, "failed")
     }
-
-    this.cleanupFns.set(pluginId, cleanups)
-    this.activeContexts.set(pluginId, ctx)
   }
 
-  private deactivatePlugin(pluginId: string) {
-    const cleanups = this.cleanupFns.get(pluginId) || []
-    cleanups.forEach((fn) => {
-      try {
-        fn()
-      } catch (e) {
-        console.error(`Error cleaning up plugin "${pluginId}":`, e)
-      }
-    })
-    this.cleanupFns.delete(pluginId)
-    this.dynamicRoutes.delete(pluginId)
-    this.dynamicMenuItems.delete(pluginId)
-    this.dynamicSlots.delete(pluginId)
+  private deactivatePlugin(pluginId: string, nextStatus: PluginScopeStatus = "inactive") {
+    const scope = this.scopes.get(pluginId)
+    this.scopes.delete(pluginId)
 
     const plugin = this.plugins.get(pluginId)
     const ctx = this.activeContexts.get(pluginId)
     this.activeContexts.delete(pluginId)
+
     if (plugin?.teardown && ctx) {
       try {
         plugin.teardown(ctx)
@@ -260,6 +282,19 @@ export class PluginRegistry {
         console.error(`Error during teardown for plugin "${pluginId}":`, e)
       }
     }
+
+    if (scope) {
+      try {
+        scope.dispose()
+      } catch (e) {
+        console.error(`Error disposing scope for plugin "${pluginId}":`, e)
+      }
+    }
+
+    this.dynamicRoutes.delete(pluginId)
+    this.dynamicMenuItems.delete(pluginId)
+    this.dynamicSlots.delete(pluginId)
+    this.statuses.set(pluginId, nextStatus)
   }
 
   async enable(pluginId: string): Promise<boolean> {
@@ -281,7 +316,8 @@ export class PluginRegistry {
       this.enabledIds.delete(pluginId)
       this.markConfigured()
       this.savePersistedState()
-      this.deactivatePlugin(pluginId)
+      this.errors.delete(pluginId)
+      this.deactivatePlugin(pluginId, "inactive")
       this.notify()
     }
     return true
@@ -314,10 +350,13 @@ export class PluginRegistry {
   getPlugins(): PluginState[] {
     const list: PluginState[] = []
     this.plugins.forEach((plugin, id) => {
+      const status = this.statuses.get(id) ?? "inactive"
       list.push({
         meta: plugin.meta,
         enabled: this.enabledIds.has(id),
-        active: this.cleanupFns.has(id),
+        active: status === "active",
+        status,
+        error: this.errors.get(id),
       })
     })
     return list

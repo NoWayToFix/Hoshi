@@ -105,6 +105,7 @@ pub async fn auto_score_add_rule(
             triggers: rule.triggers,
             actions: rule.actions,
             last_executed: None,
+            last_matched: None,
         };
 
         let new_id = auto_score_service.add_rule(new_rule);
@@ -152,6 +153,8 @@ pub async fn auto_score_update_rule(
 
         let existing = auto_score_service.get_rule_by_id(rule.id);
         let last_executed = existing.and_then(|r| r.last_executed.clone());
+        // 去重状态要保留：编辑规则不该让纯标签规则重新触发一遍
+        let last_matched = existing.and_then(|r| r.last_matched.clone());
 
         let updated_rule = AutoScoreRule {
             id: rule.id,
@@ -161,6 +164,7 @@ pub async fn auto_score_update_rule(
             triggers: rule.triggers,
             actions: rule.actions,
             last_executed,
+            last_matched,
         };
 
         let success = auto_score_service.update_rule(updated_rule);

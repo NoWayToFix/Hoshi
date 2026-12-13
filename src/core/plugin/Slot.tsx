@@ -9,12 +9,7 @@ export interface SlotProps {
   fallback?: React.ReactNode
 }
 
-export const Slot: React.FC<SlotProps> = ({
-  name,
-  context,
-  wrapper: Wrapper,
-  fallback = null,
-}) => {
+export const Slot: React.FC<SlotProps> = ({ name, context, wrapper: Wrapper, fallback = null }) => {
   const { registry } = usePlugins()
   const components = registry.getSlotComponents(name)
 
@@ -22,9 +17,7 @@ export const Slot: React.FC<SlotProps> = ({
     return <>{fallback}</>
   }
 
-  const rendered = components.map((Comp, index) => (
-    <Comp key={`${name}-${index}`} {...context} />
-  ))
+  const rendered = components.map((Comp, index) => <Comp key={`${name}-${index}`} {...context} />)
 
   // 独立 Suspense 边界：插件的 lazy chunk 挂起时不影响宿主页面
   const content = <Suspense fallback={null}>{rendered}</Suspense>

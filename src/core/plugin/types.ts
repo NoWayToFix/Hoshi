@@ -6,15 +6,15 @@ import { ReasonService } from "../services/ReasonService"
 import { AuthService, PermissionLevel } from "../services/AuthService"
 
 export type PluginCategory =
-  | "analytics"    // 排行榜、统计分析
-  | "history"      // 结算、历史记录
-  | "display"      // 大屏展示、看板
-  | "automation"   // 自动打分、规则引擎
-  | "reward"       // 奖品兑换、激励体系
-  | "tagging"      // 标签、分组
-  | "appearance"   // 主题定制、外观美化
-  | "input"        // 虚拟键盘、输入助手
-  | "extension"    // 其他扩展
+  | "analytics" // 排行榜、统计分析
+  | "history" // 结算、历史记录
+  | "display" // 大屏展示、看板
+  | "automation" // 自动打分、规则引擎
+  | "reward" // 奖品兑换、激励体系
+  | "tagging" // 标签、分组
+  | "appearance" // 主题定制、外观美化
+  | "input" // 虚拟键盘、输入助手
+  | "extension" // 其他扩展
 
 export interface PluginMetadata {
   id: string
@@ -28,6 +28,8 @@ export interface PluginMetadata {
 }
 
 export type PluginPermission = PermissionLevel[]
+
+export type PluginScopeStatus = "inactive" | "pending" | "active" | "failed"
 
 export interface PluginRouteRenderContext {
   permission: PermissionLevel
@@ -70,6 +72,7 @@ export interface PluginContext {
   pluginId: string
   kernel: Context
   services: CoreServices
+  effect: (callback: () => void) => () => void
   registerRoute: (route: PluginRoute) => () => void
   registerMenuItem: (item: PluginMenuItem) => () => void
   registerSlot: (slotName: string, component: React.ComponentType<any>) => () => void
@@ -80,6 +83,8 @@ export interface PluginContext {
 
 export interface PluginDefinition {
   meta: PluginMetadata
+  /** 声明依赖的服务名（如 ["students", "scores"]）；缺失时插件保持 pending，待服务就绪后自动激活 */
+  inject?: string[]
   routes?: PluginRoute[]
   menuItems?: PluginMenuItem[]
   slots?: Record<string, React.ComponentType<any>>
@@ -91,5 +96,6 @@ export interface PluginState {
   meta: PluginMetadata
   enabled: boolean
   active: boolean
+  status: PluginScopeStatus
   error?: string
 }

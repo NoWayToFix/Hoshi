@@ -106,6 +106,11 @@ Hoshi 是一款教育积分管理软件，基于 Electron + React + TypeScript �
 
 - [MCP-使用说明](./MCP-使用说明.md)
 
+### 扩展开发文档
+
+- [主题系统开发与分发规范](./docs/theme-system.md)
+- [插件开发与分发规范](./docs/plugin-system.md)
+
 ### 环境要求
 
 - Node.js（建议使用 LTS 版本）

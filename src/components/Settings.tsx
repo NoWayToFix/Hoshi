@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react"
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Tabs,
   Card,
@@ -13,7 +13,8 @@ import {
   Switch,
   message,
 } from "antd"
-import { ThemeQuickSettings } from "./ThemeQuickSettings"
+import { ThemesCenter } from "./ThemesCenter"
+import { GithubAccelSettings } from "./GithubAccelSettings"
 import { PluginManagerView } from "../core/components/Plugins/PluginManagerView"
 import { Slot } from "../core/plugin"
 import { useTranslation } from "react-i18next"
@@ -27,7 +28,6 @@ type appSettings = {
   window_zoom?: string
   search_keyboard_layout?: "t9" | "qwerty26"
   disable_search_keyboard?: boolean
-  auto_score_enabled?: boolean
 }
 
 const withTimeout = async (
@@ -138,7 +138,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
     window.dispatchEvent(new CustomEvent("ss:data-updated", { detail: { category } }))
   }
 
-  const loadMcpStatus = async () => {
+  const loadMcpStatus = useCallback(async () => {
     if (!(window as any).api?.mcpServerStatus) return
     try {
       const res = await (window as any).api.mcpServerStatus()
@@ -151,9 +151,9 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
     } catch {
       // ignore status polling errors in settings page
     }
-  }
+  }, [])
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     if (!(window as any).api) return
     const res = await (window as any).api.getAllSettings()
     if (res.success && res.data) {
@@ -164,7 +164,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
     const authRes = await (window as any).api.authGetStatus()
     if (authRes.success && authRes.data) setSecurityStatus(authRes.data)
     await loadMcpStatus()
-  }
+  }, [loadMcpStatus])
 
   useEffect(() => {
     loadAll()
@@ -185,8 +185,6 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
             return { ...prev, search_keyboard_layout: change.value }
           if (change?.key === "disable_search_keyboard")
             return { ...prev, disable_search_keyboard: Boolean(change.value) }
-          if (change?.key === "auto_score_enabled")
-            return { ...prev, auto_score_enabled: change.value }
           return prev
         })
       })
@@ -203,7 +201,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
       disposed = true
       if (unlisten) unlisten()
     }
-  }, [])
+  }, [loadAll])
 
   const showLogs = async () => {
     if (!(window as any).api) return
@@ -635,7 +633,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
 
           <Divider />
 
-          <ThemeQuickSettings />
+          <ThemesCenter />
 
           {/* 主题工坊由 plugin-theme-customizer 提供；拆卸时为空 */}
           <Slot name="settings:theme-editor" context={{ canAdmin }} />
@@ -730,6 +728,15 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
               </div>
             </Form.Item>
           </Form>
+        </Card>
+      ),
+    },
+    {
+      key: "github",
+      label: t("settings.tabs.github"),
+      children: (
+        <Card style={{ backgroundColor: "var(--ss-card-bg)", color: "var(--ss-text-main)" }}>
+          <GithubAccelSettings canAdmin={canAdmin} />
         </Card>
       ),
     },
@@ -1387,15 +1394,15 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
       </Modal>
 
       <Modal
-        title="确认清空所有密码？"
+        title={t("settings.security.confirmClear")}
         open={clearDialogVisible}
         onCancel={() => !clearLoading && setClearDialogVisible(false)}
         onOk={handleConfirmClearAll}
         confirmLoading={clearLoading}
-        okText="确认清空"
+        okText={t("settings.security.clearAllPasswords")}
         okButtonProps={{ danger: true }}
       >
-        清空后将关闭保护（无密码时默认视为管理权限）。
+        {t("settings.security.clearHint")}
       </Modal>
     </div>
   )

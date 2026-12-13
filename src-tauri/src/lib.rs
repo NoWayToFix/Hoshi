@@ -76,6 +76,7 @@ pub fn run() {
             theme_set,
             theme_save,
             theme_delete,
+            theme_reset,
             auto_score_get_rules,
             auto_score_add_rule,
             auto_score_update_rule,
@@ -122,6 +123,7 @@ pub fn run() {
             app_restart,
             plugin_get_enabled,
             plugin_set_enabled,
+            net_fetch,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -130,9 +132,23 @@ pub fn run() {
 pub fn setup_app(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     setup_database(app)?;
 
+    setup_auto_score(app)?;
+
     setup_tray(app)?;
 
     setup_window_events(app)?;
+
+    Ok(())
+}
+
+/// 启动自动加分引擎：加载已保存的规则，并拉起后台调度器。
+fn setup_auto_score(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    let handle = app.handle().clone();
+    let state = handle.state::<crate::state::SafeAppState>();
+
+    tauri::async_runtime::block_on(async {
+        crate::services::auto_score::scheduler::initialize(&handle, &state).await;
+    });
 
     Ok(())
 }
@@ -301,7 +317,9 @@ fn setup_database(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             db_path_str
         );
         // settings 初始化完成后恢复插件启用集
-        crate::services::plugin::restore_registry_from_settings(&handle.state::<crate::state::SafeAppState>());
+        crate::services::plugin::restore_registry_from_settings(
+            &handle.state::<crate::state::SafeAppState>(),
+        );
     }
 
     Ok(())

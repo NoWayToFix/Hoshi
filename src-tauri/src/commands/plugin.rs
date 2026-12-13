@@ -64,7 +64,9 @@ pub async fn plugin_set_enabled(
                 }
             }
             HoshiModule::HttpServer => {
-                if let Err(e) = crate::commands::http_server::stop_http_server_internal(&app_state).await {
+                if let Err(e) =
+                    crate::commands::http_server::stop_http_server_internal(&app_state).await
+                {
                     eprintln!("[plugin] failed to stop HTTP server: {}", e);
                 }
             }

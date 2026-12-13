@@ -109,9 +109,7 @@ pub async fn http_server_start(
 }
 
 #[tauri::command]
-pub async fn stop_http_server_internal(
-    _state: &Arc<RwLock<AppState>>,
-) -> Result<(), String> {
+pub async fn stop_http_server_internal(_state: &Arc<RwLock<AppState>>) -> Result<(), String> {
     let mut server_state = HTTP_SERVER_STATE.lock().await;
     server_state.is_running = false;
     server_state.url = None;

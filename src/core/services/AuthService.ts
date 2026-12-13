@@ -29,7 +29,9 @@ export class AuthService extends Service {
     return await this.api.authGetStatus()
   }
 
-  async login(password: string): Promise<{ success: boolean; data?: { permission: PermissionLevel }; message?: string }> {
+  async login(
+    password: string
+  ): Promise<{ success: boolean; data?: { permission: PermissionLevel }; message?: string }> {
     if (!this.api) return { success: false }
     const res = await this.api.authLogin(password)
     if (res.success && res.data) {
@@ -38,7 +40,11 @@ export class AuthService extends Service {
     return res
   }
 
-  async logout(): Promise<{ success: boolean; data?: { permission: PermissionLevel }; message?: string }> {
+  async logout(): Promise<{
+    success: boolean
+    data?: { permission: PermissionLevel }
+    message?: string
+  }> {
     if (!this.api) return { success: false }
     const res = await this.api.authLogout()
     if (res.success && res.data) {

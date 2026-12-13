@@ -524,9 +524,7 @@ pub async fn mcp_server_start(
     }))
 }
 
-pub async fn stop_mcp_server_internal(
-    state: &Arc<RwLock<AppState>>,
-) -> Result<(), String> {
+pub async fn stop_mcp_server_internal(state: &Arc<RwLock<AppState>>) -> Result<(), String> {
     let mut server_state = MCP_SERVER_STATE.lock().await;
 
     if !server_state.is_running {

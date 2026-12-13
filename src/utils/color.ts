@@ -131,17 +131,19 @@ export function generateColorMap(
     palette.push(rgbToHex(nr, ng, nb))
   }
 
+  // 输出 Hoshi 自有命名空间的品牌色阶（1 最浅 → 10 最深，6 为主色本身）。
+  // 旧实现写的是 `--td-brand-color-*`（TDesign 命名），但项目使用 Ant Design v6
+  // 的 cssVar 模式，这些变量没有任何消费方，属于历史残留，现已改名为 `--ss-brand-*`。
   palette.forEach((color, index) => {
-    colors[`--td-brand-color-${index + 1}`] = color
+    colors[`--ss-brand-${index + 1}`] = color
   })
 
-  colors["--td-brand-color"] = brandColor
-
-  colors["--td-brand-color-light"] = palette[0]
-  colors["--td-brand-color-focus"] = palette[1]
-  colors["--td-brand-color-disabled"] = palette[2]
-  colors["--td-brand-color-hover"] = palette[4]
-  colors["--td-brand-color-active"] = palette[6]
+  colors["--ss-brand-color"] = brandColor
+  colors["--ss-brand-light"] = palette[0]
+  colors["--ss-brand-focus"] = palette[1]
+  colors["--ss-brand-disabled"] = palette[2]
+  colors["--ss-brand-hover"] = palette[4]
+  colors["--ss-brand-active"] = palette[6]
 
   return colors
 }

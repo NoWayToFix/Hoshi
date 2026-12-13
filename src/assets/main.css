@@ -19,6 +19,73 @@
   }
 }
 
+/* ── 自定义背景（壁纸）───────────────────────────────────────────
+ * 由 --ss-bg-image / --ss-bg-blur / --ss-bg-dim / --ss-bg-opacity /
+ * --ss-bg-size / --ss-bg-position 驱动，类名由 applyThemeToDocument 挂载。
+ * 图片层用负 inset 外扩，避免模糊后四周出现透明毛边。
+ */
+html.ss-has-bg-image::before {
+  content: "";
+  position: fixed;
+  inset: calc(var(--ss-bg-blur, 0px) * -2);
+  z-index: -2;
+  background-image: var(--ss-bg-image);
+  background-size: var(--ss-bg-size, cover);
+  background-position: var(--ss-bg-position, center);
+  background-repeat: no-repeat;
+  filter: blur(var(--ss-bg-blur, 0px));
+  opacity: var(--ss-bg-opacity, 1);
+  pointer-events: none;
+}
+
+/* 暗化遮罩，保证壁纸上的文字与卡片仍有足够对比度 */
+html.ss-has-bg-image::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgba(0, 0, 0, var(--ss-bg-dim, 0));
+  pointer-events: none;
+}
+
+/* macOS 圆角窗口：让壁纸跟随窗口圆角裁切 */
+html.platform-macos.ss-has-bg-image::before,
+html.platform-macos.ss-has-bg-image::after {
+  border-radius: 12px;
+}
+
+/* 壁纸模式下侧边栏做毛玻璃，避免整块不透明背景压住壁纸 */
+html.ss-has-bg-image .ss-sidebar {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* 壁纸模式：应用外壳让位给壁纸层，卡片/弹窗仍保持各自背景以保证可读性 */
+html.ss-has-bg-image {
+  --ss-app-bg: transparent;
+  /* 壁纸加载前的兜底底色，避免出现透明画布 */
+  background: #f5f5f5;
+}
+
+html.ss-has-bg-image[theme-mode="dark"] {
+  background: #0b0d16;
+}
+
+html.ss-has-bg-image body,
+html.ss-has-bg-image #root {
+  background: transparent;
+}
+
+html.ss-has-bg-image .ant-layout {
+  background: transparent;
+}
+
+/* 卡片做毛玻璃：底色已在 applyTheme 中转为半透明，这里补上背景模糊 */
+html.ss-has-bg-image .ant-card {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
 /* iOS 使用固定根容器覆盖可视区域，避免首帧/交互后视口高度抖动产生白边 */
 html.platform-ios,
 html.platform-ios body {

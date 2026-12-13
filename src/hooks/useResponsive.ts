@@ -22,9 +22,14 @@ const defaultBreakpoints: Breakpoints = {
 
 export function useResponsive(customBreakpoints?: Partial<Breakpoints>): Breakpoint {
   const [breakpoint, setBreakpoint] = useState<Breakpoint>("lg")
-  const breakpoints = { ...defaultBreakpoints, ...customBreakpoints }
+  const breakpointsKey = JSON.stringify(customBreakpoints ?? {})
 
   useEffect(() => {
+    const breakpoints = {
+      ...defaultBreakpoints,
+      ...(JSON.parse(breakpointsKey) as Partial<Breakpoints>),
+    }
+
     const updateBreakpoint = () => {
       const width = window.innerWidth
 
@@ -46,7 +51,7 @@ export function useResponsive(customBreakpoints?: Partial<Breakpoints>): Breakpo
     updateBreakpoint()
     window.addEventListener("resize", updateBreakpoint)
     return () => window.removeEventListener("resize", updateBreakpoint)
-  }, [breakpoints])
+  }, [breakpointsKey])
 
   return breakpoint
 }

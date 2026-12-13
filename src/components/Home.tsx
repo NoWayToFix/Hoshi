@@ -451,7 +451,7 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
     return Object.entries(groups)
       .sort(([a], [b]) => a.localeCompare(b, "zh-CN"))
       .map(([key, students]) => ({ key, students }))
-  }, [sortedStudents, sortType, searchKeyword, layoutType])
+  }, [sortedStudents, sortType, searchKeyword])
 
   const firstStudentIdByGroup = useMemo(() => {
     const result = new Map<string, number>()
@@ -475,7 +475,7 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
       if (b === t("home.category.others")) return -1
       return a.localeCompare(b, "zh-CN")
     })
-  }, [reasons])
+  }, [reasons, t])
 
   const selectedStudents = useMemo(() => {
     if (selectedStudentIds.length === 0) return []
@@ -504,12 +504,12 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
     return colors[index]
   }
 
-  const scrollToGroup = (key: string) => {
+  const scrollToGroup = useCallback((key: string) => {
     const element = groupRefs.current[key]
     if (element) {
       element.scrollIntoView({ behavior: "auto", block: "start" })
     }
-  }
+  }, [])
 
   const openOperation = (student: student) => {
     if (!canEdit) {
@@ -1559,28 +1559,38 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
         scrollToGroup(targetGroup.key)
       }
     },
-    [groupedStudents, quickNavLayout.itemSize, quickNavLayout.paddingY]
+    [groupedStudents, quickNavLayout.itemSize, quickNavLayout.paddingY, scrollToGroup]
   )
+
+  const navListenersRef = useRef<{
+    move: ((e: MouseEvent) => void) | null
+    up: (() => void) | null
+  }>({ move: null, up: null })
+
+  const onGlobalMouseMove = useCallback(
+    (e: MouseEvent) => {
+      if (isNavDragging.current) {
+        if (e.cancelable) e.preventDefault()
+        handleNavAction(e.clientY)
+      }
+    },
+    [handleNavAction]
+  )
+
+  const onGlobalMouseUp = useCallback(() => {
+    setNavDraggingState(false)
+    const listeners = navListenersRef.current
+    if (listeners.move) document.removeEventListener("mousemove", listeners.move)
+    if (listeners.up) document.removeEventListener("mouseup", listeners.up)
+  }, [setNavDraggingState])
 
   const onNavMouseDown = (e: React.MouseEvent) => {
     e.preventDefault()
     setNavDraggingState(true)
     handleNavAction(e.clientY)
+    navListenersRef.current = { move: onGlobalMouseMove, up: onGlobalMouseUp }
     document.addEventListener("mousemove", onGlobalMouseMove)
     document.addEventListener("mouseup", onGlobalMouseUp)
-  }
-
-  const onGlobalMouseMove = (e: MouseEvent) => {
-    if (isNavDragging.current) {
-      if (e.cancelable) e.preventDefault()
-      handleNavAction(e.clientY)
-    }
-  }
-
-  const onGlobalMouseUp = () => {
-    setNavDraggingState(false)
-    document.removeEventListener("mousemove", onGlobalMouseMove)
-    document.removeEventListener("mouseup", onGlobalMouseUp)
   }
 
   const onNavTouchStart = (e: React.TouchEvent) => {
@@ -1610,8 +1620,9 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
 
   useEffect(() => {
     return () => {
-      document.removeEventListener("mousemove", onGlobalMouseMove)
-      document.removeEventListener("mouseup", onGlobalMouseUp)
+      const listeners = navListenersRef.current
+      if (listeners.move) document.removeEventListener("mousemove", listeners.move)
+      if (listeners.up) document.removeEventListener("mouseup", listeners.up)
       document.body.style.userSelect = bodyUserSelectRef.current
       document.body.style.webkitUserSelect = bodyWebkitUserSelectRef.current
     }

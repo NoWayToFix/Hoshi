@@ -101,7 +101,7 @@ export function ContentArea({
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
-        background: "var(--ss-bg-color)",
+        background: "var(--ss-app-bg, var(--ss-bg-color))",
       }}
     >
       <div

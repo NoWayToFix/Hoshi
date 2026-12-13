@@ -3,16 +3,33 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use tauri::{AppHandle, Emitter};
 
+pub mod engine;
+pub mod scheduler;
+
+#[cfg(test)]
+mod engine_tests;
+
+#[cfg(test)]
+mod engine_integration_tests;
+
+pub use engine::{ActionOutcome, RuleMatch, StudentSnapshot};
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AutoScoreTrigger {
     pub event: String,
     pub value: Option<String>,
+    /// 与前一个触发器的组合关系：`AND`（默认）/ `OR`
+    #[serde(rename = "relation", default)]
+    pub relation: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AutoScoreAction {
     pub event: String,
     pub value: Option<String>,
+    /// 动作备注。`add_score` 时作为加分理由写入 score_events.reason_content
+    #[serde(default)]
+    pub reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -26,6 +43,12 @@ pub struct AutoScoreRule {
     pub actions: Vec<AutoScoreAction>,
     #[serde(rename = "lastExecuted")]
     pub last_executed: Option<String>,
+    /// 上一次判定命中的学生集合（按学生名排序后拼接）。
+    ///
+    /// 用于纯 `student_has_tag` 规则去重：标签还在、学生没变时不该反复触发。
+    /// 带 `interval_time_passed` 的规则靠时间条件节流，不依赖这个字段。
+    #[serde(rename = "lastMatched", default)]
+    pub last_matched: Option<String>,
 }
 
 impl Default for AutoScoreRule {
@@ -38,6 +61,7 @@ impl Default for AutoScoreRule {
             triggers: Vec::new(),
             actions: Vec::new(),
             last_executed: None,
+            last_matched: None,
         }
     }
 }
@@ -166,29 +190,44 @@ impl AutoScoreService {
         }
     }
 
-    pub fn check_interval_trigger(&self, rule: &AutoScoreRule) -> Option<i64> {
+    /// 记录规则上次命中的学生集合，供纯标签规则去重。
+    pub fn mark_rule_matched(&mut self, rule_id: i32, signature: String) {
+        if let Some(rule) = self.rules.iter_mut().find(|r| r.id == rule_id) {
+            rule.last_matched = Some(signature);
+        }
+    }
+
+    /// 该规则距下次应当执行还有多久（毫秒）。
+    ///
+    /// 用于调度器决定休眠时长；`None` 表示这条规则没有时间型触发器，
+    /// 不参与定时调度（只等学生标签变化这类事件驱动）。
+    pub fn next_due_delay_ms(&self, rule: &AutoScoreRule) -> Option<i64> {
         let now = Utc::now();
 
         for trigger in &rule.triggers {
-            if trigger.event == "interval_time_passed" {
-                let minutes = trigger
-                    .value
-                    .as_ref()
-                    .and_then(|v| v.parse::<i64>().ok())
-                    .unwrap_or(30);
-                let interval_ms = minutes * 60 * 1000;
-
-                if let Some(last_executed_str) = &rule.last_executed {
-                    if let Ok(last_executed) = DateTime::parse_from_rfc3339(last_executed_str) {
-                        let last_executed_utc: DateTime<Utc> = last_executed.with_timezone(&Utc);
-                        let next_execute_time =
-                            last_executed_utc + chrono::Duration::milliseconds(interval_ms);
-                        let delay_ms = (next_execute_time - now).num_milliseconds();
-                        return Some(delay_ms.max(0));
-                    }
-                }
-                return Some(interval_ms);
+            if trigger.event != "interval_time_passed" {
+                continue;
             }
+
+            // 没填值用默认 30 分钟；填了但不是正整数视为无效配置，不参与调度
+            let minutes = match trigger.value.as_deref() {
+                None => 30,
+                Some(raw) => match raw.trim().parse::<i64>() {
+                    Ok(m) if m > 0 => m,
+                    _ => continue,
+                },
+            };
+            let interval_ms = minutes * 60 * 1000;
+
+            if let Some(last_executed_str) = &rule.last_executed {
+                if let Ok(last_executed) = DateTime::parse_from_rfc3339(last_executed_str) {
+                    let last_utc = last_executed.with_timezone(&Utc);
+                    let next_execute_time = last_utc + chrono::Duration::milliseconds(interval_ms);
+                    let delay_ms = (next_execute_time - now).num_milliseconds();
+                    return Some(delay_ms.max(0));
+                }
+            }
+            return Some(interval_ms);
         }
         None
     }

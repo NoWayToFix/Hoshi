@@ -4,6 +4,7 @@ import { Button, Segmented, Input, Tag, message, Typography, InputNumber, Space 
 import { PlusOutlined, UploadOutlined, FileExcelOutlined } from "@ant-design/icons"
 import { OOBEBackground } from "./OOBEBackground"
 import { useTheme } from "../../contexts/ThemeContext"
+import { ThemeBackgroundSettings } from "../ThemeBackgroundSettings"
 import { changeLanguage, AppLanguage, languageOptions } from "../../i18n"
 import type { themeConfig } from "../../preload/types"
 import logoSvg from "../../assets/logoHD.svg"
@@ -97,6 +98,8 @@ const presetGradients: {
   },
 ]
 
+const BUILTIN_DEFAULT_IDS = new Set(["light-default", "dark-default"])
+
 export const OOBE: React.FC<oobeProps> = ({ visible, onComplete }) => {
   const { t } = useTranslation()
   const { currentTheme, setTheme, themes, applyTheme } = useTheme()
@@ -137,16 +140,19 @@ export const OOBE: React.FC<oobeProps> = ({ visible, onComplete }) => {
   const primaryColor = workingTheme?.config?.tdesign?.brandColor || "#1677FF"
   const isDark = workingTheme?.mode === "dark"
 
-  const showOobeMessage = (type: "success" | "error" | "warning" | "info", content: string) => {
-    messageApi.open({
-      type,
-      content,
-      style: {
-        marginTop: 8,
-        zIndex: 12000,
-      },
-    })
-  }
+  const showOobeMessage = useCallback(
+    (type: "success" | "error" | "warning" | "info", content: string) => {
+      messageApi.open({
+        type,
+        content,
+        style: {
+          marginTop: 8,
+          zIndex: 12000,
+        },
+      })
+    },
+    [messageApi]
+  )
 
   useEffect(() => {
     if (!currentTheme) return
@@ -157,7 +163,7 @@ export const OOBE: React.FC<oobeProps> = ({ visible, onComplete }) => {
         : { ...base, id: "custom-default", name: t("theme.myTheme") }
     setWorkingTheme(editable)
     setPrimaryInput(editable.config?.tdesign?.brandColor || "")
-  }, [currentTheme])
+  }, [currentTheme, t])
 
   useEffect(() => {
     if (!workingTheme) return
@@ -184,30 +190,61 @@ export const OOBE: React.FC<oobeProps> = ({ visible, onComplete }) => {
 
   const setPrimary = async (hex: string) => {
     setPrimaryInput(hex)
-    setWorkingTheme((prev: themeConfig | null) => {
-      if (!prev) return prev
-      const next = deepClone(prev)
-      next.config = next.config || ({} as any)
-      next.config.tdesign = { ...(next.config.tdesign || {}), brandColor: hex }
-      saveThemeToDb(next)
-      return next
-    })
+    if (!workingTheme) return
+    const next = deepClone(workingTheme)
+    next.config = next.config || ({} as any)
+    next.config.tdesign = { ...(next.config.tdesign || {}), brandColor: hex }
+    setWorkingTheme(next)
+    await saveThemeToDb(next)
   }
 
   const setGradientPreset = async (value: string) => {
-    setWorkingTheme((prev: themeConfig | null) => {
-      if (!prev) return prev
-      const next = deepClone(prev)
-      next.config = next.config || ({} as any)
-      next.config.custom = { ...(next.config.custom || {}), "--ss-bg-color": value }
-      saveThemeToDb(next)
-      return next
-    })
+    if (!workingTheme) return
+    const next = deepClone(workingTheme)
+    next.config = next.config || ({} as any)
+    next.config.custom = { ...(next.config.custom || {}), "--ss-bg-color": value }
+    setWorkingTheme(next)
+    await saveThemeToDb(next)
   }
 
+  const patchBackground = async (patch: Record<string, string | undefined>) => {
+    if (!workingTheme) return
+    const next = deepClone(workingTheme)
+    const custom = { ...(next.config?.custom || {}) }
+    Object.entries(patch).forEach(([key, value]) => {
+      if (value === undefined) delete custom[key]
+      else custom[key] = value
+    })
+    next.config = { ...(next.config || {}), custom }
+    setWorkingTheme(next)
+    await saveThemeToDb(next)
+  }
+
+  /**
+   * 明暗模式切换：受保护的默认主题之间互切，自定义主题就地改 mode，
+   * 避免像旧实现那样把用户在向导里已经调好的配色丢掉。
+   */
   const setMode = async (mode: "light" | "dark") => {
-    const targetThemeId = mode === "light" ? "light-default" : "dark-default"
-    await setTheme(targetThemeId)
+    if (!workingTheme) return
+    const editingBuiltinDefault = !currentTheme || BUILTIN_DEFAULT_IDS.has(currentTheme.id)
+    if (editingBuiltinDefault) {
+      await setTheme(mode === "light" ? "light-default" : "dark-default")
+      return
+    }
+    const next = deepClone(workingTheme)
+    const prevMode = next.mode
+    next.mode = mode
+    if (prevMode !== mode) {
+      const custom = { ...(next.config?.custom || {}) }
+      const current = custom["--ss-bg-color"]
+      if (current) {
+        const matched = presetGradients.find((g) => g.light === current || g.dark === current)
+        if (matched) custom["--ss-bg-color"] = matched[mode]
+      }
+      next.config = { ...(next.config || {}), custom }
+    }
+    setWorkingTheme(next)
+    await saveThemeToDb(next)
   }
 
   const handleLanguageChange = async (lang: AppLanguage) => {
@@ -331,7 +368,7 @@ export const OOBE: React.FC<oobeProps> = ({ visible, onComplete }) => {
         showOobeMessage("error", t("oobe.steps.students.unsupportedFormat"))
       }
     },
-    [students, messageApi]
+    [students, showOobeMessage, t]
   )
 
   const handleDrop = useCallback(
@@ -638,6 +675,16 @@ export const OOBE: React.FC<oobeProps> = ({ visible, onComplete }) => {
                   )
                 })}
               </div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <Typography.Text strong>{t("theme.background.title")}</Typography.Text>
+              <ThemeBackgroundSettings
+                custom={workingTheme?.config?.custom}
+                customCss={workingTheme?.config?.customCss}
+                mode={workingTheme?.mode || "light"}
+                onPatch={patchBackground}
+                compact
+              />
             </div>
           </div>
         )

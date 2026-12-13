@@ -16,6 +16,10 @@ pub struct ThemeColors {
     pub tdesign: HashMap<String, String>,
     #[serde(rename = "custom")]
     pub custom: HashMap<String, String>,
+    #[serde(default, rename = "customCss")]
+    pub custom_css: Option<String>,
+    #[serde(default, rename = "antdTokens")]
+    pub antd_tokens: Option<serde_json::Value>,
 }
 
 impl Default for ThemeColors {
@@ -23,6 +27,8 @@ impl Default for ThemeColors {
         Self {
             tdesign: HashMap::new(),
             custom: HashMap::new(),
+            custom_css: None,
+            antd_tokens: None,
         }
     }
 }
@@ -74,6 +80,7 @@ fn create_builtin_themes() -> Vec<ThemeConfig> {
                     );
                     m
                 },
+                ..Default::default()
             },
         },
         ThemeConfig {
@@ -120,6 +127,7 @@ fn create_builtin_themes() -> Vec<ThemeConfig> {
                     );
                     m
                 },
+                ..Default::default()
             },
         },
         ThemeConfig {
@@ -163,6 +171,7 @@ fn create_builtin_themes() -> Vec<ThemeConfig> {
                     );
                     m
                 },
+                ..Default::default()
             },
         },
         ThemeConfig {
@@ -206,6 +215,7 @@ fn create_builtin_themes() -> Vec<ThemeConfig> {
                     );
                     m
                 },
+                ..Default::default()
             },
         },
     ]
@@ -215,6 +225,7 @@ pub struct ThemeService {
     current_theme_id: String,
     custom_themes: Vec<ThemeConfig>,
     builtin_themes: Vec<ThemeConfig>,
+    deleted_builtin_theme_ids: Vec<String>,
 }
 
 impl Default for ThemeService {
@@ -229,6 +240,7 @@ impl ThemeService {
             current_theme_id: "light-default".to_string(),
             custom_themes: Vec::new(),
             builtin_themes: create_builtin_themes(),
+            deleted_builtin_theme_ids: Vec::new(),
         }
     }
 
@@ -254,13 +266,43 @@ impl ThemeService {
         }
     }
 
+    pub fn load_deleted_builtin_themes(&mut self, ids_json: serde_json::Value) {
+        if let serde_json::Value::Array(arr) = ids_json {
+            self.deleted_builtin_theme_ids = arr
+                .into_iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .filter(|id| id != "light-default" && id != "dark-default")
+                .collect();
+        }
+    }
+
+    pub fn get_deleted_builtin_themes_json(&self) -> serde_json::Value {
+        serde_json::to_value(&self.deleted_builtin_theme_ids)
+            .unwrap_or(serde_json::Value::Array(vec![]))
+    }
+
     pub fn get_custom_themes_json(&self) -> serde_json::Value {
         serde_json::to_value(&self.custom_themes).unwrap_or(serde_json::Value::Array(vec![]))
     }
 
     pub fn get_theme_list(&self) -> Vec<ThemeConfig> {
-        let mut themes = self.builtin_themes.clone();
-        themes.extend(self.custom_themes.clone());
+        let mut themes: Vec<ThemeConfig> = self
+            .builtin_themes
+            .iter()
+            .filter(|builtin| !self.deleted_builtin_theme_ids.contains(&builtin.id))
+            .map(|builtin| {
+                self.custom_themes
+                    .iter()
+                    .find(|c| c.id == builtin.id)
+                    .cloned()
+                    .unwrap_or_else(|| builtin.clone())
+            })
+            .collect();
+        for custom in &self.custom_themes {
+            if !self.builtin_themes.iter().any(|b| b.id == custom.id) {
+                themes.push(custom.clone());
+            }
+        }
         themes
     }
 
@@ -287,10 +329,7 @@ impl ThemeService {
         if theme.id.is_empty() || theme.name.is_empty() {
             return Err("Invalid theme".to_string());
         }
-
-        if self.builtin_themes.iter().any(|t| t.id == theme.id) {
-            return Err("Cannot overwrite builtin themes".to_string());
-        }
+        self.deleted_builtin_theme_ids.retain(|id| id != &theme.id);
 
         if let Some(idx) = self.custom_themes.iter().position(|t| t.id == theme.id) {
             self.custom_themes[idx] = theme;
@@ -301,15 +340,33 @@ impl ThemeService {
         Ok(())
     }
 
+    pub fn reset_theme(&mut self, theme_id: &str) -> Result<(), String> {
+        if theme_id != "light-default" && theme_id != "dark-default" {
+            return Err("Only default themes can be reset".to_string());
+        }
+        self.custom_themes.retain(|t| t.id != theme_id);
+        Ok(())
+    }
+
     pub fn delete_theme(&mut self, theme_id: &str) -> Result<(), String> {
-        if self.builtin_themes.iter().any(|t| t.id == theme_id) {
-            return Err("Cannot delete builtin themes".to_string());
+        if theme_id == "light-default" || theme_id == "dark-default" {
+            return Err("Cannot delete default themes".to_string());
         }
 
-        let before_len = self.custom_themes.len();
+        let before_custom_len = self.custom_themes.len();
         self.custom_themes.retain(|t| t.id != theme_id);
 
-        if self.custom_themes.len() == before_len {
+        let was_builtin = self.builtin_themes.iter().any(|t| t.id == theme_id);
+        if was_builtin
+            && !self
+                .deleted_builtin_theme_ids
+                .iter()
+                .any(|id| id == theme_id)
+        {
+            self.deleted_builtin_theme_ids.push(theme_id.to_string());
+        }
+
+        if self.custom_themes.len() == before_custom_len && !was_builtin {
             return Err("Theme not found".to_string());
         }
 

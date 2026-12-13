@@ -1,13 +1,17 @@
-import React, { useEffect, useMemo, useState } from "react"
-import { Button, ColorPicker, Input, Segmented, Space, Typography, message } from "antd"
+import React, { useCallback, useEffect, useMemo, useState } from "react"
+import { Button, ColorPicker, Divider, Input, Segmented, Space, Typography, message } from "antd"
 import type { Color } from "antd/es/color-picker"
 import { useTranslation } from "react-i18next"
 import { useTheme } from "../contexts/ThemeContext"
+import { ThemeBackgroundSettings } from "./ThemeBackgroundSettings"
+import type { BackgroundPatch } from "./ThemeBackgroundSettings"
 import type { themeConfig } from "../preload/types"
 
 type props = {
   compact?: boolean
 }
+
+const BUILTIN_DEFAULT_IDS = new Set(["light-default", "dark-default"])
 
 const presetPrimaryColors = [
   "#1677FF",
@@ -79,7 +83,7 @@ export const ThemeQuickSettings: React.FC<props> = ({ compact }) => {
   const [primaryInput, setPrimaryInput] = useState("")
   const primaryColor = useMemo(() => {
     const fromTheme = workingTheme?.config?.tdesign?.brandColor
-    return normalizeHex(primaryInput) || normalizeHex(fromTheme || "") || "#1677FF"
+    return normalizeHex(primaryInput) || normalizeHex(fromTheme || "") || "#0052D9"
   }, [primaryInput, workingTheme])
 
   const [gradientDir, setGradientDir] = useState<"v" | "h" | "d">("v")
@@ -97,54 +101,57 @@ export const ThemeQuickSettings: React.FC<props> = ({ compact }) => {
         : { ...base, id: "custom-default", name: t("theme.myTheme") }
     setWorkingTheme(editable)
     setPrimaryInput(editable.config?.tdesign?.brandColor || "")
-  }, [currentTheme])
+  }, [currentTheme, t])
 
-  // Real-time theme preview
+  // 实时预览：走 ThemeContext 的统一应用逻辑，避免第二套写变量的实现
   useEffect(() => {
     if (!workingTheme) return
     applyTheme(workingTheme)
   }, [workingTheme, applyTheme])
 
-  const ensureCustomThemeSelected = async (theme: themeConfig): Promise<boolean> => {
-    if (!(window as any).api) return false
-    const exists = themes.some((t) => t.id === theme.id)
-    if (!exists) {
-      const res = await (window as any).api.saveTheme(theme)
-      if (!res?.success) return false
-    }
-    if (currentTheme?.id !== theme.id) {
-      await setTheme(theme.id)
-    }
-    return true
-  }
-
-  const saveThemeToDb = async (theme: themeConfig) => {
-    if (!(window as any).api) return false
-    try {
-      const exists = themes.some((t) => t.id === theme.id)
-      if (!exists) {
-        const res = await (window as any).api.saveTheme(theme)
-        if (!res?.success) return false
+  /**
+   * 保存并激活当前工作主题。
+   * 注意：不能在 setState 的 updater 里调用异步副作用（StrictMode 会重复执行 updater），
+   * 因此所有变更都先在 updater 外部算出完整的新主题再提交。
+   */
+  const persist = useCallback(
+    async (theme: themeConfig) => {
+      if (!(window as any).api) return
+      const exists = themes.some((x) => x.id === theme.id)
+      const saveRes = await (window as any).api.saveTheme(theme)
+      if (!saveRes?.success) {
+        messageApi.error(saveRes?.message || t("theme.saveFailed"))
+        return
       }
-      if (currentTheme?.id !== theme.id) {
+      if (currentTheme?.id !== theme.id || !exists) {
         await setTheme(theme.id)
       }
-      const res = await (window as any).api.saveTheme(theme)
-      return res?.success
-    } catch {
-      return false
-    }
+    },
+    [currentTheme, messageApi, setTheme, t, themes]
+  )
+
+  const updateWorkingTheme = (mutate: (next: themeConfig) => void) => {
+    setWorkingTheme((prev) => {
+      if (!prev) return prev
+      const next = deepClone(prev)
+      mutate(next)
+      return next
+    })
+  }
+
+  const applyAndPersist = async (mutate: (next: themeConfig) => void) => {
+    if (!workingTheme) return
+    const next = deepClone(workingTheme)
+    mutate(next)
+    setWorkingTheme(next)
+    await persist(next)
   }
 
   const save = async () => {
-    if (!(window as any).api) return
-    if (!workingTheme) return
+    if (!(window as any).api || !workingTheme) return
     setSaving(true)
     try {
-      const ok = await ensureCustomThemeSelected(workingTheme)
-      if (!ok) throw new Error("保存失败")
-      const res = await (window as any).api.saveTheme(workingTheme)
-      if (!res?.success) throw new Error(res?.message || "保存失败")
+      await persist(workingTheme)
       messageApi.success(t("theme.saved"))
     } catch (e: any) {
       messageApi.error(e?.message || t("theme.saveFailed"))
@@ -153,44 +160,77 @@ export const ThemeQuickSettings: React.FC<props> = ({ compact }) => {
     }
   }
 
-  const setPrimary = async (hex: string) => {
+  const setPrimary = (hex: string) => {
     setPrimaryInput(hex)
-    setWorkingTheme((prev: themeConfig | null) => {
-      if (!prev) return prev
-      const next = deepClone(prev)
+    updateWorkingTheme((next) => {
       next.config = next.config || ({} as any)
       next.config.tdesign = { ...(next.config.tdesign || {}), brandColor: hex }
-      saveThemeToDb(next)
-      return next
+    })
+  }
+
+  const commitPrimary = async () => {
+    await applyAndPersist((next) => {
+      next.config = next.config || ({} as any)
+      next.config.tdesign = { ...(next.config.tdesign || {}), brandColor: primaryColor }
     })
   }
 
   const setGradientPreset = async (value: string) => {
-    setWorkingTheme((prev) => {
-      if (!prev) return prev
-      const next = deepClone(prev)
+    await applyAndPersist((next) => {
       next.config = next.config || ({} as any)
       next.config.custom = { ...(next.config.custom || {}), "--ss-bg-color": value }
-      saveThemeToDb(next)
-      return next
     })
   }
 
   const setGradientFromPickers = async () => {
-    const g = buildGradient(g1, g2, gradientDir)
-    setWorkingTheme((prev: themeConfig | null) => {
-      if (!prev) return prev
-      const next = deepClone(prev)
+    await applyAndPersist((next) => {
       next.config = next.config || ({} as any)
-      next.config.custom = { ...(next.config.custom || {}), "--ss-bg-color": g }
-      saveThemeToDb(next)
-      return next
+      next.config.custom = {
+        ...(next.config.custom || {}),
+        "--ss-bg-color": buildGradient(g1, g2, gradientDir),
+      }
     })
   }
 
+  const patchBackground = async (patch: BackgroundPatch) => {
+    await applyAndPersist((next) => {
+      next.config = next.config || ({} as any)
+      const custom = { ...(next.config.custom || {}) }
+      Object.entries(patch).forEach(([key, value]) => {
+        if (value === undefined) delete custom[key]
+        else custom[key] = value
+      })
+      next.config.custom = custom
+    })
+  }
+
+  /**
+   * 切换明暗模式。
+   *
+   * 旧实现无论当前在编辑什么都跳到 light-default / dark-default，会把用户的定制丢掉。
+   * 新语义：
+   * - 当前是受保护的默认主题 → 切换到对应的默认主题（该主题本身就是某个模式的权威版本）；
+   * - 当前是自定义主题 → 就地修改它的 `mode` 并持久化，保留全部定制。
+   */
   const setMode = async (mode: "light" | "dark") => {
-    const targetThemeId = mode === "light" ? "light-default" : "dark-default"
-    await setTheme(targetThemeId)
+    const editingBuiltinDefault = !currentTheme || BUILTIN_DEFAULT_IDS.has(currentTheme.id)
+    if (editingBuiltinDefault) {
+      await setTheme(mode === "light" ? "light-default" : "dark-default")
+      return
+    }
+    await applyAndPersist((next) => {
+      const prevMode = next.mode
+      next.mode = mode
+      if (prevMode === mode) return
+      // 若当前背景是某个预设渐变，则同步换成新模式下同一套渐变，避免深色模式套浅色底
+      const custom = { ...(next.config?.custom || {}) }
+      const current = custom["--ss-bg-color"]
+      if (current) {
+        const matched = presetGradients.find((g) => g.light === current || g.dark === current)
+        if (matched) custom["--ss-bg-color"] = matched[mode]
+      }
+      next.config = { ...(next.config || {}), custom }
+    })
   }
 
   if (!workingTheme) return null
@@ -228,8 +268,12 @@ export const ThemeQuickSettings: React.FC<props> = ({ compact }) => {
             onChange={(e) => setPrimaryInput(e.target.value)}
             onBlur={() => {
               const n = normalizeHex(primaryInput)
-              if (n) setPrimary(n)
-              else setPrimary(primaryColor)
+              if (n) {
+                setPrimary(n)
+                commitPrimary()
+              } else {
+                setPrimary(primaryColor)
+              }
             }}
             style={{ width: 120 }}
           />
@@ -237,7 +281,10 @@ export const ThemeQuickSettings: React.FC<props> = ({ compact }) => {
             <button
               key={c}
               type="button"
-              onClick={() => setPrimary(c)}
+              onClick={() => {
+                setPrimary(c)
+                commitPrimary()
+              }}
               style={{
                 width: 18,
                 height: 18,
@@ -252,7 +299,10 @@ export const ThemeQuickSettings: React.FC<props> = ({ compact }) => {
           ))}
           <ColorPicker
             value={primaryColor}
-            onChange={(color: Color) => setPrimary(color.toHexString().toUpperCase())}
+            onChange={(color: Color) => {
+              setPrimary(color.toHexString().toUpperCase())
+              commitPrimary()
+            }}
           />
         </div>
       </div>
@@ -326,6 +376,19 @@ export const ThemeQuickSettings: React.FC<props> = ({ compact }) => {
             }}
           />
         </div>
+      </div>
+
+      <Divider style={{ margin: `${compact ? 4 : 8}px 0` }} />
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <Typography.Text strong>{t("theme.background.title")}</Typography.Text>
+        <ThemeBackgroundSettings
+          custom={workingTheme.config?.custom}
+          customCss={workingTheme.config?.customCss}
+          mode={workingTheme.mode}
+          onPatch={patchBackground}
+          compact={compact}
+        />
       </div>
     </div>
   )

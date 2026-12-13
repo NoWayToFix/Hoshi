@@ -5,11 +5,20 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import App from "./App"
 import { ClientContext } from "./ClientContext"
-import { StudentService, ScoreService, ReasonService, AuthService } from "./core/services"
+import {
+  StudentService,
+  ScoreService,
+  ReasonService,
+  AuthService,
+  GithubService,
+} from "./core/services"
 import { PluginRegistry, PluginProvider } from "./core/plugin"
 import { builtinPlugins } from "./plugins/builtins"
 import { ServiceProvider } from "./contexts/ServiceContext"
 import { api } from "./preload/types"
+import { startMusubiAgent } from "./musubiAgent"
+
+startMusubiAgent()
 
 if (!(window as any).api) {
   ;(window as any).api = api
@@ -20,12 +29,14 @@ const studentService = new StudentService(ctx)
 const scoreService = new ScoreService(ctx)
 const reasonService = new ReasonService(ctx)
 const authService = new AuthService(ctx)
+const githubService = new GithubService(ctx)
 
 const coreServices = {
   students: studentService,
   scores: scoreService,
   reasons: reasonService,
   auth: authService,
+  github: githubService,
 }
 
 const pluginRegistry = new PluginRegistry(ctx, coreServices)

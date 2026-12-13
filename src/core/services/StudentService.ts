@@ -29,12 +29,16 @@ export class StudentService extends Service {
     return (window as any).api
   }
 
-  async findAll(params: StudentQueryParams = {}): Promise<{ success: boolean; data: Student[]; message?: string }> {
+  async findAll(
+    params: StudentQueryParams = {}
+  ): Promise<{ success: boolean; data: Student[]; message?: string }> {
     if (!this.api) return { success: false, data: [] }
     return await this.api.queryStudents(params)
   }
 
-  async create(data: { name: string }): Promise<{ success: boolean; data?: number; message?: string }> {
+  async create(data: {
+    name: string
+  }): Promise<{ success: boolean; data?: number; message?: string }> {
     if (!this.api) return { success: false }
     const res = await this.api.createStudent(data)
     if (res.success) {

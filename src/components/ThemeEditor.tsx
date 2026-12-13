@@ -1,10 +1,25 @@
 import React, { useEffect } from "react"
-import { Drawer, Form, Input, Select, Button, Space, Divider, Row, Col, ColorPicker } from "antd"
+import {
+  Drawer,
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Button,
+  Space,
+  Divider,
+  Row,
+  Col,
+  ColorPicker,
+} from "antd"
 import type { Color } from "antd/es/color-picker"
 import { useThemeEditor } from "../contexts/ThemeEditorContext"
 import { useTheme } from "../contexts/ThemeContext"
-import { generateColorMap } from "../utils/color"
-import { themeConfig } from "../preload/types"
+import { applyThemeToDocument } from "../theme/applyTheme"
+import { ThemeBackgroundSettings } from "./ThemeBackgroundSettings"
+import type { BackgroundPatch } from "./ThemeBackgroundSettings"
+
+const RESETTABLE_THEME_IDS = new Set(["light-default", "dark-default"])
 
 const variableGroups = {
   background: {
@@ -43,55 +58,36 @@ export const ThemeEditor: React.FC = () => {
     editingTheme,
     updateEditingTheme,
     updateConfig,
+    updateCustomCss,
+    updateAntdTokens,
+    resetEditingTheme,
     saveEditingTheme,
     cancelEditing,
   } = useThemeEditor()
 
   const { currentTheme } = useTheme()
 
+  // 预览与正式应用共用同一套实现：切换编辑对象时会精确回收上一份主题写入的变量，
+  // 不会在 documentElement 上残留脏数据。
   useEffect(() => {
-    if (!isEditing || !editingTheme) return
-
-    const applyPreview = (theme: themeConfig) => {
-      const { tdesign, custom } = theme.config
-      const root = document.documentElement
-
-      root.setAttribute("theme-mode", theme.mode)
-
-      if (tdesign.brandColor) {
-        const colorMap = generateColorMap(tdesign.brandColor, theme.mode)
-        Object.entries(colorMap).forEach(([key, value]) => {
-          root.style.setProperty(key, value)
-        })
-      }
-
-      Object.entries(custom).forEach(([key, value]) => {
-        root.style.setProperty(key, String(value))
-      })
+    if (isEditing && editingTheme) {
+      applyThemeToDocument(editingTheme)
+      return
     }
-
-    applyPreview(editingTheme)
-  }, [editingTheme, isEditing])
-
-  useEffect(() => {
     if (!isEditing && currentTheme) {
-      const { tdesign, custom } = currentTheme.config
-      const root = document.documentElement
-
-      root.setAttribute("theme-mode", currentTheme.mode)
-
-      if (tdesign.brandColor) {
-        const colorMap = generateColorMap(tdesign.brandColor, currentTheme.mode)
-        Object.entries(colorMap).forEach(([key, value]) => {
-          root.style.setProperty(key, value)
-        })
-      }
-
-      Object.entries(custom).forEach(([key, value]) => {
-        root.style.setProperty(key, String(value))
-      })
+      applyThemeToDocument(currentTheme)
     }
-  }, [isEditing, currentTheme])
+  }, [editingTheme, isEditing, currentTheme])
+
+  const patchBackground = (patch: BackgroundPatch) => {
+    if (!editingTheme) return
+    const custom = { ...(editingTheme.config?.custom || {}) }
+    Object.entries(patch).forEach(([key, value]) => {
+      if (value === undefined) delete custom[key]
+      else custom[key] = value
+    })
+    updateEditingTheme({ config: { ...editingTheme.config, custom } })
+  }
 
   if (!editingTheme) return null
 
@@ -106,6 +102,11 @@ export const ThemeEditor: React.FC = () => {
           <Button type="primary" onClick={saveEditingTheme}>
             保存主题
           </Button>
+          {RESETTABLE_THEME_IDS.has(editingTheme.id) && (
+            <Button danger onClick={resetEditingTheme}>
+              恢复默认
+            </Button>
+          )}
           <Button onClick={cancelEditing}>取消</Button>
         </Space>
       }
@@ -121,7 +122,7 @@ export const ThemeEditor: React.FC = () => {
                   <Input
                     value={editingTheme.name}
                     onChange={(e) => updateEditingTheme({ name: e.target.value })}
-                    placeholder="请输入主题名称"
+                    placeholder="填主题名"
                   />
                 </Form.Item>
               </Col>
@@ -138,11 +139,11 @@ export const ThemeEditor: React.FC = () => {
                 </Form.Item>
               </Col>
               <Col span={24}>
-                <Form.Item label="主题 ID (唯一标识)" help="建议使用英文，如 my-theme">
+                <Form.Item label="主题 ID（唯一标识）" help="建议用英文，比如 my-theme">
                   <Input
                     value={editingTheme.id}
                     onChange={(e) => updateEditingTheme({ id: e.target.value })}
-                    placeholder="请输入主题 ID"
+                    placeholder="填主题 ID"
                   />
                 </Form.Item>
               </Col>
@@ -151,7 +152,7 @@ export const ThemeEditor: React.FC = () => {
 
           <div>
             <Divider>品牌色 (Brand)</Divider>
-            <Form.Item label="主品牌色" help="将自动生成一系列色阶">
+            <Form.Item label="主品牌色" help="会自动派生色阶">
               <ColorPicker
                 value={editingTheme.config.tdesign.brandColor}
                 onChange={(color: Color) =>
@@ -207,7 +208,7 @@ export const ThemeEditor: React.FC = () => {
                             <Input
                               value={editingTheme.config.custom[item.key] || ""}
                               onChange={(e) => updateConfig("custom", item.key, e.target.value)}
-                              placeholder="例如 #ffffff 或 linear-gradient(...)"
+                              placeholder="比如 #ffffff 或 linear-gradient(...)"
                             />
                           </div>
                         ) : (
@@ -225,6 +226,74 @@ export const ThemeEditor: React.FC = () => {
                 </Row>
               </div>
             ))}
+          </div>
+
+          <div>
+            <Divider>Ant Design Token (CSS-in-JS)</Divider>
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <Form.Item label="圆角大小 (borderRadius)">
+                  <InputNumber
+                    min={0}
+                    max={24}
+                    style={{ width: "100%" }}
+                    value={editingTheme.config.antdTokens?.borderRadius ?? 6}
+                    onChange={(val) =>
+                      updateAntdTokens({ borderRadius: val === null ? 6 : Number(val) })
+                    }
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label="基础字号 (fontSize)">
+                  <InputNumber
+                    min={12}
+                    max={20}
+                    style={{ width: "100%" }}
+                    value={editingTheme.config.antdTokens?.fontSize ?? 14}
+                    onChange={(val) =>
+                      updateAntdTokens({ fontSize: val === null ? 14 : Number(val) })
+                    }
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={24}>
+                <Form.Item label="容器背景色 (colorBgContainer)">
+                  <Input
+                    value={editingTheme.config.antdTokens?.colorBgContainer || ""}
+                    onChange={(e) =>
+                      updateAntdTokens({
+                        colorBgContainer: e.target.value || undefined,
+                      })
+                    }
+                    placeholder="留空则用默认值，比如 #ffffff 或 #1f1f1f"
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          <div>
+            <Divider>自定义背景（壁纸）</Divider>
+            <ThemeBackgroundSettings
+              custom={editingTheme.config?.custom}
+              customCss={editingTheme.config?.customCss}
+              mode={editingTheme.mode}
+              onPatch={patchBackground}
+            />
+          </div>
+
+          <div>
+            <Divider>自定义 CSS 注入</Divider>
+            <Form.Item label="CSS 样式表（可覆盖 --ant-* 和 --ss-* 变量，也支持任意选择器，改了立刻生效）">
+              <Input.TextArea
+                rows={8}
+                value={editingTheme.config.customCss || ""}
+                onChange={(e) => updateCustomCss(e.target.value)}
+                placeholder={`:root {\n  --ant-border-radius: 8px;\n}\n.ant-card {\n  backdrop-filter: blur(8px);\n}`}
+                style={{ fontFamily: "monospace", fontSize: 12 }}
+              />
+            </Form.Item>
           </div>
         </Space>
       </Form>

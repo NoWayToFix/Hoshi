@@ -11,12 +11,13 @@ pub struct SettingsSpec {
     pub search_keyboard_layout: String,
     pub disable_search_keyboard: bool,
     pub themes_custom: JsonValue,
-    pub auto_score_enabled: bool,
     pub auto_score_rules: JsonValue,
     pub current_theme_id: String,
     pub dashboards_config: JsonValue,
     pub pg_connection_string: String,
     pub pg_connection_status: JsonValue,
+    pub github_accel_sources: JsonValue,
+    pub github_accel_active: String,
 }
 
 impl Default for SettingsSpec {
@@ -28,12 +29,13 @@ impl Default for SettingsSpec {
             search_keyboard_layout: "qwerty26".to_string(),
             disable_search_keyboard: false,
             themes_custom: JsonValue::Array(vec![]),
-            auto_score_enabled: false,
             auto_score_rules: JsonValue::Array(vec![]),
             current_theme_id: "light-default".to_string(),
             dashboards_config: JsonValue::Array(vec![]),
             pg_connection_string: String::new(),
             pg_connection_status: serde_json::json!({"connected": false, "type": "sqlite"}),
+            github_accel_sources: JsonValue::Array(vec![]),
+            github_accel_active: "direct".to_string(),
         }
     }
 }
@@ -46,12 +48,13 @@ pub enum SettingsKey {
     SearchKeyboardLayout,
     DisableSearchKeyboard,
     ThemesCustom,
-    AutoScoreEnabled,
     AutoScoreRules,
     CurrentThemeId,
     DashboardsConfig,
     PgConnectionString,
     PgConnectionStatus,
+    GithubAccelSources,
+    GithubAccelActive,
 }
 
 impl SettingsKey {
@@ -63,12 +66,13 @@ impl SettingsKey {
             SettingsKey::SearchKeyboardLayout => "search_keyboard_layout",
             SettingsKey::DisableSearchKeyboard => "disable_search_keyboard",
             SettingsKey::ThemesCustom => "themes_custom",
-            SettingsKey::AutoScoreEnabled => "auto_score_enabled",
             SettingsKey::AutoScoreRules => "auto_score_rules",
             SettingsKey::CurrentThemeId => "current_theme_id",
             SettingsKey::DashboardsConfig => "dashboards_config",
             SettingsKey::PgConnectionString => "pg_connection_string",
             SettingsKey::PgConnectionStatus => "pg_connection_status",
+            SettingsKey::GithubAccelSources => "github_accel_sources",
+            SettingsKey::GithubAccelActive => "github_accel_active",
         }
     }
 
@@ -80,12 +84,13 @@ impl SettingsKey {
             "search_keyboard_layout" => Some(SettingsKey::SearchKeyboardLayout),
             "disable_search_keyboard" => Some(SettingsKey::DisableSearchKeyboard),
             "themes_custom" => Some(SettingsKey::ThemesCustom),
-            "auto_score_enabled" => Some(SettingsKey::AutoScoreEnabled),
             "auto_score_rules" => Some(SettingsKey::AutoScoreRules),
             "current_theme_id" => Some(SettingsKey::CurrentThemeId),
             "dashboards_config" => Some(SettingsKey::DashboardsConfig),
             "pg_connection_string" => Some(SettingsKey::PgConnectionString),
             "pg_connection_status" => Some(SettingsKey::PgConnectionStatus),
+            "github_accel_sources" => Some(SettingsKey::GithubAccelSources),
+            "github_accel_active" => Some(SettingsKey::GithubAccelActive),
             _ => None,
         }
     }
@@ -322,16 +327,6 @@ impl SettingsService {
         );
 
         defs.insert(
-            SettingsKey::AutoScoreEnabled,
-            SettingDefinition {
-                kind: SettingValueKind::Boolean,
-                default_value: SettingsValue::Boolean(false),
-                write_permission: PermissionRequirement::Admin,
-                validate: None,
-            },
-        );
-
-        defs.insert(
             SettingsKey::AutoScoreRules,
             SettingDefinition {
                 kind: SettingValueKind::Json,
@@ -378,6 +373,26 @@ impl SettingsService {
                 default_value: SettingsValue::Json(
                     serde_json::json!({"connected": false, "type": "sqlite"}),
                 ),
+                write_permission: PermissionRequirement::Admin,
+                validate: None,
+            },
+        );
+
+        defs.insert(
+            SettingsKey::GithubAccelSources,
+            SettingDefinition {
+                kind: SettingValueKind::Json,
+                default_value: SettingsValue::Json(JsonValue::Array(vec![])),
+                write_permission: PermissionRequirement::Admin,
+                validate: None,
+            },
+        );
+
+        defs.insert(
+            SettingsKey::GithubAccelActive,
+            SettingDefinition {
+                kind: SettingValueKind::String,
+                default_value: SettingsValue::String("direct".to_string()),
                 write_permission: PermissionRequirement::Admin,
                 validate: None,
             },
@@ -497,10 +512,6 @@ impl SettingsService {
                 SettingsValue::Json(j) => j,
                 _ => JsonValue::Array(vec![]),
             },
-            auto_score_enabled: match self.get_value(SettingsKey::AutoScoreEnabled) {
-                SettingsValue::Boolean(b) => b,
-                _ => false,
-            },
             auto_score_rules: match self.get_value(SettingsKey::AutoScoreRules) {
                 SettingsValue::Json(j) => j,
                 _ => JsonValue::Array(vec![]),
@@ -520,6 +531,14 @@ impl SettingsService {
             pg_connection_status: match self.get_value(SettingsKey::PgConnectionStatus) {
                 SettingsValue::Json(j) => j,
                 _ => serde_json::json!({"connected": false, "type": "sqlite"}),
+            },
+            github_accel_sources: match self.get_value(SettingsKey::GithubAccelSources) {
+                SettingsValue::Json(j) => j,
+                _ => JsonValue::Array(vec![]),
+            },
+            github_accel_active: match self.get_value(SettingsKey::GithubAccelActive) {
+                SettingsValue::String(s) => s,
+                _ => "direct".to_string(),
             },
         }
     }

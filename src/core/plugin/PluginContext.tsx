@@ -19,17 +19,19 @@ export const PluginProvider: React.FC<{
   registry: PluginRegistry
   children: React.ReactNode
 }> = ({ registry, children }) => {
-  const [, setTick] = useState(0)
+  const [plugins, setPlugins] = useState<PluginState[]>(() => registry.getPlugins())
+  const [routes, setRoutes] = useState<PluginRoute[]>(() => registry.getActiveRoutes())
+  const [menuItems, setMenuItems] = useState<PluginMenuItem[]>(() => registry.getActiveMenuItems())
 
   useEffect(() => {
-    return registry.subscribe(() => {
-      setTick((t) => t + 1)
-    })
+    const sync = () => {
+      setPlugins(registry.getPlugins())
+      setRoutes(registry.getActiveRoutes())
+      setMenuItems(registry.getActiveMenuItems())
+    }
+    sync()
+    return registry.subscribe(sync)
   }, [registry])
-
-  const plugins = useMemo(() => registry.getPlugins(), [registry, setTick])
-  const routes = useMemo(() => registry.getActiveRoutes(), [registry, setTick])
-  const menuItems = useMemo(() => registry.getActiveMenuItems(), [registry, setTick])
 
   const value: PluginContextValue = useMemo(
     () => ({
@@ -45,11 +47,7 @@ export const PluginProvider: React.FC<{
     [registry, plugins, routes, menuItems]
   )
 
-  return (
-    <PluginReactContext.Provider value={value}>
-      {children}
-    </PluginReactContext.Provider>
-  )
+  return <PluginReactContext.Provider value={value}>{children}</PluginReactContext.Provider>
 }
 
 export const usePlugins = () => {

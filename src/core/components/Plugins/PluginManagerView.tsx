@@ -1,9 +1,6 @@
 import React from "react"
 import { Card, Switch, Tag, Typography, Space, Row, Col, Empty, Badge } from "antd"
-import {
-  AppstoreOutlined,
-  BlockOutlined,
-} from "@ant-design/icons"
+import { AppstoreOutlined, BlockOutlined } from "@ant-design/icons"
 import { usePlugins } from "../../plugin"
 import { PluginCategory } from "../../plugin/types"
 
@@ -31,11 +28,15 @@ export const PluginManagerView: React.FC = () => {
   return (
     <div style={{ padding: "24px", maxWidth: "1200px", margin: "0 auto" }}>
       <div style={{ marginBottom: "24px" }}>
-        <Title level={3} style={{ marginBottom: "8px", display: "flex", alignItems: "center", gap: "8px" }}>
+        <Title
+          level={3}
+          style={{ marginBottom: "8px", display: "flex", alignItems: "center", gap: "8px" }}
+        >
           <BlockOutlined /> 功能模块与插件管理
         </Title>
         <Paragraph type="secondary" style={{ margin: 0 }}>
-          Hoshi 采用模块化微内核架构，除核心积分体系外，所有附加功能均作为独立插件运行。您可以随时拆卸或按需启用对应模块。
+          Hoshi
+          采用模块化微内核架构，除核心积分体系外，所有附加功能均作为独立插件运行。您可以随时拆卸或按需启用对应模块。
         </Paragraph>
       </div>
 
@@ -43,7 +44,7 @@ export const PluginManagerView: React.FC = () => {
         <Empty description="暂无可用插件" />
       ) : (
         <Row gutter={[16, 16]}>
-          {plugins.map(({ meta, enabled, active }) => {
+          {plugins.map(({ meta, enabled, status, error }) => {
             const cat = categoryLabels[meta.category] || { label: meta.category, color: "default" }
             return (
               <Col xs={24} sm={12} lg={8} key={meta.id}>
@@ -145,13 +146,17 @@ export const PluginManagerView: React.FC = () => {
                     <Text type="secondary">
                       ID: <code>{meta.id}</code>
                     </Text>
-                    {enabled ? (
-                      <Badge
-                        status={active ? "success" : "processing"}
-                        text={active ? "运行中" : "就绪"}
-                      />
-                    ) : (
+                    {!enabled ? (
                       <Badge status="default" text="已停用" />
+                    ) : status === "failed" ? (
+                      <Badge status="error" text={error ? `异常: ${error}` : "启动失败"} />
+                    ) : status === "pending" ? (
+                      <Badge status="warning" text="等待依赖服务" />
+                    ) : (
+                      <Badge
+                        status={status === "active" ? "success" : "processing"}
+                        text={status === "active" ? "运行中" : "就绪"}
+                      />
                     )}
                   </div>
                 </Card>

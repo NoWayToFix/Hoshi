@@ -548,7 +548,7 @@ ORDER BY reward_points DESC, score DESC`,
     }
     const firstLeafId = getFirstLeafId(activeBoard.layout)
     setSelectedLeafNodeId((prev) => prev || firstLeafId)
-  }, [activeBoard?.id, activeBoard?.layout])
+  }, [activeBoard])
 
   useEffect(() => {
     if (!activeBoard) return
@@ -556,7 +556,7 @@ ORDER BY reward_points DESC, score DESC`,
       runAllInBoard(activeBoard).catch(() => void 0)
     }, 260)
     return () => window.clearTimeout(timer)
-  }, [activeBoard?.id, listConfigSignature, runAllInBoard])
+  }, [activeBoard, listConfigSignature, runAllInBoard])
 
   useEffect(() => {
     const onDataUpdated = (e: Event) => {

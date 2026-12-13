@@ -5,7 +5,7 @@ import { UploadOutlined } from "@ant-design/icons"
 import { useTranslation } from "react-i18next"
 import { Slot, useSlotAvailable } from "../core/plugin"
 import { getAvatarFromExtraJson, setAvatarInExtraJson } from "../utils/studentAvatar"
-import { useResponsive, useIsMobile, useIsTablet } from "../hooks/useResponsive"
+import { useIsMobile } from "../hooks/useResponsive"
 
 const createXlsxWorker = () => {
   return new Worker(new URL("../workers/xlsxWorker.ts", import.meta.url), {
@@ -52,8 +52,6 @@ export const StudentManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   const [form] = Form.useForm()
   const [messageApi, contextHolder] = message.useMessage()
   const isMobile = useIsMobile()
-  const isTablet = useIsTablet()
-  const breakpoint = useResponsive()
 
   useEffect(() => {
     xlsxWorkerRef.current = createXlsxWorker()
@@ -169,40 +167,49 @@ export const StudentManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
     }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!(window as any).api) return
-    if (!canEdit) {
-      messageApi.error(t("common.readOnly"))
-      return
-    }
-    const res = await (window as any).api.deleteStudent(id)
-    if (res.success) {
-      messageApi.success(t("students.deleteSuccess"))
-      fetchStudents()
-      emitDataUpdated("students")
-    } else {
-      messageApi.error(res.message || t("students.deleteFailed"))
-    }
-  }
+  const handleDelete = useCallback(
+    async (id: number) => {
+      if (!(window as any).api) return
+      if (!canEdit) {
+        messageApi.error(t("common.readOnly"))
+        return
+      }
+      const res = await (window as any).api.deleteStudent(id)
+      if (res.success) {
+        messageApi.success(t("students.deleteSuccess"))
+        fetchStudents()
+        emitDataUpdated("students")
+      } else {
+        messageApi.error(res.message || t("students.deleteFailed"))
+      }
+    },
+    [canEdit, messageApi, t, fetchStudents]
+  )
 
-  const handleOpenTagEditor = (student: student) => {
-    if (!canEdit) {
-      messageApi.error(t("common.readOnly"))
-      return
-    }
-    setEditingStudent(student)
-    setTagEditVisible(true)
-  }
+  const handleOpenTagEditor = useCallback(
+    (student: student) => {
+      if (!canEdit) {
+        messageApi.error(t("common.readOnly"))
+        return
+      }
+      setEditingStudent(student)
+      setTagEditVisible(true)
+    },
+    [canEdit, messageApi, t]
+  )
 
-  const handleOpenAvatarEditor = (student: student) => {
-    if (!canEdit) {
-      messageApi.error(t("common.readOnly"))
-      return
-    }
-    setAvatarStudent(student)
-    setAvatarValue(student.avatarUrl || null)
-    setAvatarVisible(true)
-  }
+  const handleOpenAvatarEditor = useCallback(
+    (student: student) => {
+      if (!canEdit) {
+        messageApi.error(t("common.readOnly"))
+        return
+      }
+      setAvatarStudent(student)
+      setAvatarValue(student.avatarUrl || null)
+      setAvatarVisible(true)
+    },
+    [canEdit, messageApi, t]
+  )
 
   const readFileAsDataUrl = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -617,7 +624,7 @@ export const StudentManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
     }
 
     return baseColumns
-  }, [t, canEdit, tagsEnabled, isMobile, isTablet, breakpoint])
+  }, [canEdit, tagsEnabled, isMobile, handleDelete, handleOpenAvatarEditor, handleOpenTagEditor, t])
 
   const paginatedData = data.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 

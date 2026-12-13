@@ -8,6 +8,8 @@ export interface themeConfig {
   config: {
     tdesign: Record<string, string>
     custom: Record<string, string>
+    customCss?: string
+    antdTokens?: Record<string, any>
   }
 }
 
@@ -29,12 +31,13 @@ export type settingsKey =
   | "search_keyboard_layout"
   | "disable_search_keyboard"
   | "themes_custom"
-  | "auto_score_enabled"
   | "auto_score_rules"
   | "current_theme_id"
   | "dashboards_config"
   | "pg_connection_string"
   | "pg_connection_status"
+  | "github_accel_sources"
+  | "github_accel_active"
 
 export interface settingsSpec {
   is_wizard_completed: boolean
@@ -43,7 +46,6 @@ export interface settingsSpec {
   search_keyboard_layout: "t9" | "qwerty26"
   disable_search_keyboard: boolean
   themes_custom: themeConfig[]
-  auto_score_enabled: boolean
   auto_score_rules: any[]
   current_theme_id: string
   dashboards_config: any[]
@@ -53,6 +55,8 @@ export interface settingsSpec {
     type: "sqlite" | "postgresql"
     error?: string
   }
+  github_accel_sources: any[]
+  github_accel_active: string
 }
 
 const api = {
@@ -63,6 +67,8 @@ const api = {
   saveTheme: (theme: themeConfig): Promise<{ success: boolean }> => invoke("theme_save", { theme }),
   deleteTheme: (themeId: string): Promise<{ success: boolean }> =>
     invoke("theme_delete", { themeId }),
+  resetTheme: (themeId: string): Promise<{ success: boolean; message?: string }> =>
+    invoke("theme_reset", { themeId }),
   onThemeChanged: (callback: (theme: themeConfig) => void): Promise<UnlistenFn> => {
     return listen<themeConfig | { theme?: themeConfig }>("theme:updated", (event) => {
       const payload = event.payload as themeConfig | { theme?: themeConfig } | undefined

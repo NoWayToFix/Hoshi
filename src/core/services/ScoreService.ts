@@ -32,7 +32,9 @@ export class ScoreService extends Service {
     return (window as any).api
   }
 
-  async addScore(params: AddScoreParams): Promise<{ success: boolean; data?: number; message?: string }> {
+  async addScore(
+    params: AddScoreParams
+  ): Promise<{ success: boolean; data?: number; message?: string }> {
     if (!this.api) return { success: false }
     const res = await this.api.createEvent(params)
     if (res.success) {
@@ -84,7 +86,9 @@ export class ScoreService extends Service {
     return res
   }
 
-  async queryRecentEvents(limit: number = 10): Promise<{ success: boolean; data: ScoreEvent[]; message?: string }> {
+  async queryRecentEvents(
+    limit: number = 10
+  ): Promise<{ success: boolean; data: ScoreEvent[]; message?: string }> {
     if (!this.api) return { success: false, data: [] }
     return await this.api.queryEvents({ limit })
   }

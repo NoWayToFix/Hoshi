@@ -125,6 +125,7 @@
     "title": "Settings",
     "tabs": {
       "appearance": "Appearance",
+      "github": "GitHub Acceleration",
       "security": "Security",
       "database": "Database Connection",
       "dataManagement": "Data Management",
@@ -134,12 +135,44 @@
     "language": "Language",
     "languageHint": "Select interface display language",
     "theme": "Theme",
+    "themeEditor": {
+      "open": "Advanced Theme Editor"
+    },
     "password": "Set Password",
     "themeMode": "Mode",
     "lightMode": "Light",
     "darkMode": "Dark",
     "primaryColor": "Primary Color",
     "backgroundGradient": "Background Gradient",
+    "github": {
+      "title": "GitHub Acceleration Sources",
+      "description": "Mirror sources used when fetching remote resources (themes, plugins, etc.) from GitHub; failed fetches fall back to the next available source automatically",
+      "test": "Test",
+      "testAll": "Test All",
+      "testOk": "{{name}}: {{ms}} ms",
+      "testFailed": "Test failed",
+      "testAllDone": "{{ok}} / {{total}} sources reachable",
+      "allFailed": "No acceleration source is reachable",
+      "pickFastest": "Pick Fastest",
+      "fastestPicked": "Switched to fastest source: {{id}}",
+      "setActive": "Set Default",
+      "activeSet": "Default source updated",
+      "activeTag": "Default",
+      "builtin": "Built-in",
+      "customTag": "Custom",
+      "unreachable": "Unreachable",
+      "custom": {
+        "title": "Add Custom Source",
+        "namePlaceholder": "Source name",
+        "nameRequired": "Please enter a source name",
+        "prefixPlaceholder": "https://ghproxy.net/{url}",
+        "prefixInvalid": "Prefix must be an http/https URL",
+        "prefixHint": "{url} is replaced with the original GitHub URL; without {url} the prefix is prepended directly, e.g. https://ghproxy.net/https://raw.githubusercontent.com/...",
+        "addBtn": "Add",
+        "added": "Custom source added",
+        "removed": "Custom source removed"
+      }
+    },
     "searchKeyboard": {
       "title": "Search Keyboard",
       "hint": "Choose the pop-up keyboard layout under the search box",
@@ -377,7 +410,69 @@
     "saved": "Saved",
     "saveFailed": "Save failed",
     "mode": "Mode",
-    "myTheme": "My Theme"
+    "myTheme": "My Theme",
+    "contrast": {
+      "checking": "Checking text contrast…",
+      "ok": "Text contrast is good ({{ratio}}:1)",
+      "poor": "Text may be hard to read (contrast {{ratio}}:1)",
+      "suggest": "Suggest switching text to {{direction}}",
+      "lighter": "lighter",
+      "darker": "darker",
+      "fixBtn": "Auto-fix text color",
+      "fixed": "Text color adjusted for background",
+      "autoLight": "Background sample is dark, text switched to a light color",
+      "autoDark": "Background sample is bright, text switched to a dark color"
+    },
+    "detect": {
+      "complete": "All base visual properties are defined",
+      "missingTitle": "Missing {{count}} base visual definition(s)",
+      "present": "Defined",
+      "hint": "Missing properties fall back to hardcoded defaults that may not match the current mode. Click to inherit them from the default theme of the same mode.",
+      "fillBtn": "Auto-fill"
+    },
+    "background": {
+      "title": "Custom Background",
+      "empty": "No background",
+      "choose": "Choose Image",
+      "replace": "Replace Image",
+      "remove": "Remove Background",
+      "hint": "JPG / PNG / WebP supported; the image is compressed before being saved into the theme",
+      "applyPreview": "Apply Preview",
+      "previewApplied": "Applied",
+      "previewUnsaved": "Not applied",
+      "invalidFile": "Please choose an image file",
+      "fileTooLarge": "Image is too large, please choose one under 12MB",
+      "tooLargeAfterCompress": "The compressed image is still large and may slow theme saving",
+      "readFailed": "Failed to read the image, please retry",
+      "applied": "Background applied",
+      "blur": "Blur",
+      "dim": "Dim Overlay",
+      "opacity": "Background Opacity",
+      "size": "Fit",
+      "position": "Position",
+      "sizes": {
+        "cover": "Cover",
+        "contain": "Contain",
+        "auto": "Original"
+      },
+      "positions": {
+        "center": "Center",
+        "top": "Top",
+        "bottom": "Bottom",
+        "left": "Left",
+        "right": "Right"
+      }
+    }
+  },
+  "themesCenter": {
+    "activated": "Switched to the default theme",
+    "resetDone": "Default theme restored to factory settings",
+    "resetFailed": "Failed to restore the default theme",
+    "nameRequired": "Give the theme a name first",
+    "saved": "CSS theme saved and applied",
+    "deleted": "Theme deleted",
+    "resetConfirm": "Restore the default theme to factory settings?",
+    "deleteConfirm": "Delete this theme?"
   },
   "permissions": {
     "admin": "Admin",
@@ -727,15 +822,10 @@
     "scoreLabel": "Score",
     "tagNameLabel": "Tag Name",
     "operationNoteLabel": "Operation Note (Optional)",
-    "intervalMinutesPlaceholder": "e.g. 1440",
-    "tagNamesPlaceholder": "e.g. excellent_student,class_monitor",
     "triggerIntervalTime": "Interval Time",
     "triggerStudentTag": "Student Tag",
     "actionAddScore": "Add Score",
     "actionAddTag": "Add Tag",
-    "minutesPlaceholder": "Enter minutes",
-    "minutes": "minutes",
-    "tagsPlaceholder": "Enter tag name",
     "scorePlaceholder": "Enter score",
     "tagNamePlaceholder": "Enter tag name",
     "reasonPlaceholder": "Enter reason",
@@ -743,51 +833,15 @@
     "relationOr": "OR"
   },
   "triggers": {
-    "studentTag": {
-      "label": "When student matches tag",
-      "description": "Trigger automation when student matches specific tag",
-      "placeholder": "Please select tag",
-      "required": "Please enter tag name"
-    },
-    "randomTime": {
-      "label": "Random time trigger",
-      "description": "Trigger automation randomly within specified time range",
-      "from": "From",
-      "to": "To",
-      "hour": "h",
-      "minHourPlaceholder": "Min hour",
-      "maxHourPlaceholder": "Max hour",
-      "required": "Please enter valid time range (minutes)"
-    },
     "intervalTime": {
-      "label": "Interval time trigger",
-      "description": "Trigger automation when interval time is reached",
       "monthLabel": "Month",
       "weekLabel": "Week",
       "timeLabel": "Time",
-      "days": "Days",
-      "minutes": "Minutes",
-      "placeholderMinutes": "Enter interval (minutes)",
-      "placeholderDays": "Enter interval (days)",
-      "required": "Please enter valid time interval (minutes)"
-    }
-  },
-  "actions": {
-    "sendNotification": {
-      "label": "Send Notification",
-      "description": "Send notification to student",
-      "placeholder": "Enter notification content"
+      "label": "Interval time trigger"
     },
-    "addTag": {
-      "label": "Add Tag",
-      "description": "Add tag to student",
-      "placeholder": "Enter tag"
-    },
-    "addScore": {
-      "label": "Add Score",
-      "description": "Add score to student",
-      "pointsPlaceholder": "Enter points",
-      "reasonPlaceholder": "Enter reason"
+    "studentTag": {
+      "label": "When student matches tag",
+      "placeholder": "Please select tag"
     }
   },
   "wizard": {
