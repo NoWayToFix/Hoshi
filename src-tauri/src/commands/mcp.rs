@@ -1,7 +1,7 @@
 use axum::Router;
 use parking_lot::RwLock;
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    handler::server::wrapper::Parameters,
     model::{
         CallToolResult, Content, Implementation, InitializeResult, ProtocolVersion,
         ServerCapabilities, ServerInfo,
@@ -152,16 +152,12 @@ fn mcp_log_error(app_state: &Arc<RwLock<AppState>>, message: &str, meta: Value) 
 #[derive(Clone)]
 struct HoshiMcpServer {
     app_state: Arc<RwLock<AppState>>,
-    tool_router: ToolRouter<HoshiMcpServer>,
 }
 
 #[tool_router]
 impl HoshiMcpServer {
     fn new(app_state: Arc<RwLock<AppState>>) -> Self {
-        Self {
-            app_state,
-            tool_router: Self::tool_router(),
-        }
+        Self { app_state }
     }
 
     #[tool(
