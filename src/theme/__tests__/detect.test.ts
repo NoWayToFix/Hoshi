@@ -1,5 +1,13 @@
 import { describe, it, expect } from "vitest"
-import { detectThemeCompleteness, buildCompletionPatch, applyCompletionPatch } from "../detect"
+import {
+  detectThemeCompleteness,
+  buildCompletionPatch,
+  applyCompletionPatch,
+  detectThemeEssentials,
+  buildIndependentThemeConfig,
+  resolveIndependentTheme,
+  buildIndependentDonorList,
+} from "../detect"
 import type { themeConfig } from "../../preload/types"
 
 const makeTheme = (overrides: Partial<themeConfig["config"]> = {}): themeConfig => ({
@@ -122,5 +130,203 @@ describe("applyCompletionPatch", () => {
     // 补全的值进来
     expect(result.config.custom["--ss-text-main"]).toBe("#181818")
     expect(result.config.custom["--ss-border-color"]).toBe("#dcdcdc")
+  })
+})
+
+const globalTheme: themeConfig = {
+  id: "light-default",
+  name: "极简浅色",
+  mode: "light",
+  config: {
+    tdesign: { brandColor: "#123456", warningColor: "#ED7B2F" },
+    custom: {
+      "--ss-bg-color": "linear-gradient(180deg, #f7fbff 0%, #f8f9fc 100%)",
+      "--ss-card-bg": "#ffffff",
+      "--ss-text-main": "#181818",
+    },
+    customCss: ".global-theme {}",
+  },
+}
+
+const darkDefault: themeConfig = {
+  id: "dark-default",
+  name: "极客深蓝",
+  mode: "dark",
+  config: {
+    tdesign: { brandColor: "#654321" },
+    custom: {
+      "--ss-bg-color": "linear-gradient(180deg, #0f1220 0%, #0b0d16 100%)",
+      "--ss-card-bg": "#1e1e1e",
+      "--ss-text-main": "#ffffff",
+    },
+  },
+}
+
+describe("detectThemeEssentials", () => {
+  it("空主题品牌色和背景都缺失", () => {
+    const status = detectThemeEssentials(makeTheme())
+    expect(status.brandConfigured).toBe(false)
+    expect(status.backgroundConfigured).toBe(false)
+    expect(status.needsIndependentConfig).toBe(true)
+  })
+
+  it("config 里配置了品牌色和背景算齐全", () => {
+    const status = detectThemeEssentials(globalTheme)
+    expect(status.brandConfigured).toBe(true)
+    expect(status.backgroundConfigured).toBe(true)
+    expect(status.needsIndependentConfig).toBe(false)
+  })
+
+  it("customCss 里声明品牌色和背景也算配置", () => {
+    const status = detectThemeEssentials(
+      makeTheme({
+        customCss:
+          ":root { --ant-color-primary: #722ed1; --ss-bg-color: linear-gradient(#fff, #eee); }",
+      })
+    )
+    expect(status.brandConfigured).toBe(true)
+    expect(status.backgroundConfigured).toBe(true)
+    expect(status.needsIndependentConfig).toBe(false)
+  })
+
+  it("背景图算作背景配置", () => {
+    const status = detectThemeEssentials(
+      makeTheme({ custom: { "--ss-bg-image": 'url("data:image/jpeg;base64,abc")' } })
+    )
+    expect(status.backgroundConfigured).toBe(true)
+    expect(status.missingBrandColor).toBe(true)
+  })
+})
+
+describe("buildIndependentThemeConfig", () => {
+  it("缺品牌色和背景时从全局主题深拷贝补全，同时保留自己的 CSS", () => {
+    const target = makeTheme({ customCss: ".target {}" })
+    const result = buildIndependentThemeConfig(target, [globalTheme])
+    expect(result).not.toBeNull()
+    expect(result!.id).toBe("test")
+    expect(result!.config.tdesign.brandColor).toBe("#123456")
+    expect(result!.config.custom["--ss-bg-color"]).toBe(globalTheme.config.custom["--ss-bg-color"])
+    expect(result!.config.custom["--ss-card-bg"]).toBe("#ffffff")
+    expect(result!.config.customCss).toBe(".target {}")
+  })
+
+  it("结果与 donor、原主题都是深拷贝，不共享引用", () => {
+    const target = makeTheme()
+    const result = buildIndependentThemeConfig(target, [globalTheme])!
+    result.config.custom["--ss-card-bg"] = "#000000"
+    result.config.tdesign.brandColor = "#ffffff"
+    expect(globalTheme.config.custom["--ss-card-bg"]).toBe("#ffffff")
+    expect(globalTheme.config.tdesign.brandColor).toBe("#123456")
+    expect(target.config.custom["--ss-card-bg"]).toBeUndefined()
+    expect(target.config.tdesign.brandColor).toBeUndefined()
+  })
+
+  it("已有的品牌色 / 背景保留，只补缺失项", () => {
+    const target = makeTheme({
+      tdesign: { brandColor: "#FF0000" },
+      custom: {},
+    })
+    const result = buildIndependentThemeConfig(target, [globalTheme])!
+    expect(result.config.tdesign.brandColor).toBe("#FF0000")
+    expect(result.config.custom["--ss-bg-color"]).toBe(globalTheme.config.custom["--ss-bg-color"])
+  })
+
+  it("齐全的主题返回 null", () => {
+    expect(buildIndependentThemeConfig(globalTheme, [darkDefault])).toBeNull()
+  })
+
+  it("donor 只在 customCss 里声明品牌色和背景时也能提取补全", () => {
+    const cssDonor: themeConfig = {
+      ...makeTheme(),
+      id: "css-donor",
+      config: {
+        tdesign: {},
+        custom: {},
+        customCss:
+          ":root { --ant-color-primary: #722ed1; --ss-bg-color: linear-gradient(180deg, #fff, #eee); }",
+      },
+    }
+    const target = makeTheme({ customCss: ".target {}" })
+    const result = buildIndependentThemeConfig(target, [cssDonor])!
+    expect(result.config.tdesign.brandColor).toBe("#722ed1")
+    expect(result.config.custom["--ss-bg-color"]).toContain("linear-gradient")
+    expect(result.config.customCss).toBe(".target {}")
+  })
+})
+
+describe("resolveIndependentTheme", () => {
+  it("优先用同模式的当前全局主题作深拷贝来源", () => {
+    const target: themeConfig = {
+      ...makeTheme(),
+      id: "css-theme",
+      mode: "light",
+    }
+    const { theme, created } = resolveIndependentTheme(
+      target,
+      [globalTheme, darkDefault],
+      globalTheme
+    )
+    expect(created).toBe(true)
+    expect(theme.id).toBe("css-theme")
+    expect(theme.config.tdesign.brandColor).toBe("#123456")
+    expect(theme.config.custom["--ss-bg-color"]).toBe(globalTheme.config.custom["--ss-bg-color"])
+  })
+
+  it("当前全局主题缺背景时从同模式默认主题补齐", () => {
+    const incompleteCurrent: themeConfig = {
+      ...makeTheme({ tdesign: { brandColor: "#111111" } }),
+      id: "current",
+      mode: "light",
+    }
+    const target: themeConfig = { ...makeTheme(), id: "target", mode: "light" }
+    const { theme, created } = resolveIndependentTheme(
+      target,
+      [incompleteCurrent, globalTheme, darkDefault],
+      incompleteCurrent
+    )
+    expect(created).toBe(true)
+    expect(theme.config.tdesign.brandColor).toBe("#111111")
+    expect(theme.config.custom["--ss-bg-color"]).toBe(globalTheme.config.custom["--ss-bg-color"])
+  })
+
+  it("完整主题不重复生成", () => {
+    const { theme, created } = resolveIndependentTheme(globalTheme, [darkDefault], darkDefault)
+    expect(created).toBe(false)
+    expect(theme).toBe(globalTheme)
+  })
+
+  it("donor 列表会排除目标主题自身", () => {
+    const list = buildIndependentDonorList(globalTheme, [globalTheme, darkDefault], globalTheme)
+    expect(list.some((item) => item.id === globalTheme.id)).toBe(false)
+    expect(list[0]?.id).toBe("dark-default")
+  })
+})
+
+describe("independent config edge cases", () => {
+  it("primary 的空品牌色 / 空背景不会覆盖 donor 的有效值", () => {
+    const primary: themeConfig = {
+      ...makeTheme({ tdesign: { brandColor: "" }, custom: { "--ss-bg-color": "" } }),
+      id: "empty-primary",
+    }
+    const target: themeConfig = { ...makeTheme(), id: "target" }
+    const result = buildIndependentThemeConfig(target, [primary, globalTheme])!
+    expect(result.config.tdesign.brandColor).toBe("#123456")
+    expect(result.config.custom["--ss-bg-color"]).toBe(globalTheme.config.custom["--ss-bg-color"])
+  })
+
+  it("CSS 里含分号的背景图 data URL 也能完整提取", () => {
+    const dataUrl = 'url("data:image/jpeg;base64,AAAA")'
+    const cssDonor: themeConfig = {
+      ...makeTheme(),
+      id: "css-donor",
+      config: {
+        tdesign: { brandColor: "#111111" },
+        custom: {},
+        customCss: `:root { --ss-bg-image: ${dataUrl}; }`,
+      },
+    }
+    const target = makeTheme({ customCss: ".target {}" })
+    const result = buildIndependentThemeConfig(target, [cssDonor])!
+    expect(result.config.custom["--ss-bg-image"]).toBe(dataUrl)
   })
 })

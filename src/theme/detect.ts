@@ -55,6 +55,57 @@ const extractCssVarNames = (css?: string): Set<string> => {
   return result
 }
 
+/**
+ * 从 customCss 文本里提取变量名到值的映射（用于补全只写在 CSS 里的品牌色 / 背景）。
+ * 值里可能包含 url("data:image/...;base64,...") 这类带引号/分号的内容，扫描时按引号与括号配对处理。
+ */
+const extractCssVarValues = (css?: string): Record<string, string> => {
+  const result: Record<string, string> = {}
+  if (!css) return result
+  const regex = /(--[a-zA-Z0-9-]+)\s*:/g
+  let match: RegExpExecArray | null
+  while ((match = regex.exec(css)) !== null) {
+    const key = match[1]
+    let i = regex.lastIndex
+    let depth = 0
+    let quote: string | null = null
+    let raw = ""
+    for (; i < css.length; i++) {
+      const ch = css[i]
+      if (quote) {
+        raw += ch
+        if (ch === "\\" && i + 1 < css.length) {
+          raw += css[++i]
+        } else if (ch === quote) {
+          quote = null
+        }
+        continue
+      }
+      if (ch === '"' || ch === "'") {
+        quote = ch
+        raw += ch
+        continue
+      }
+      if (ch === "(") {
+        depth++
+        raw += ch
+        continue
+      }
+      if (ch === ")") {
+        if (depth > 0) depth--
+        raw += ch
+        continue
+      }
+      if (depth === 0 && (ch === ";" || ch === "}")) break
+      raw += ch
+    }
+    const value = raw.trim()
+    if (value && result[key] === undefined) result[key] = value
+    regex.lastIndex = Math.max(regex.lastIndex, i)
+  }
+  return result
+}
+
 /** 检测一个主题定义了哪些基础视觉项，缺了哪些。 */
 export function detectThemeCompleteness(theme: themeConfig): DetectionReport {
   const custom = theme.config?.custom || {}
@@ -144,3 +195,244 @@ const CATEGORY_LABELS: Record<DetectionCategory, string> = {
 }
 
 export { CATEGORY_LABELS }
+
+// ────────────────────────────────────────────────────────────
+// 品牌色 / 背景检测与独立配置生成
+// ────────────────────────────────────────────────────────────
+
+export interface ThemeEssentialsStatus {
+  /** 主题是否已经定义了自己的品牌色（config.tdesign 或 customCss 里声明）。 */
+  brandConfigured: boolean
+  /** 主题是否已经定义了自己的背景（背景色 / 背景图变量或 customCss 里声明）。 */
+  backgroundConfigured: boolean
+  missingBrandColor: boolean
+  missingBackground: boolean
+  /** 品牌色或背景任一缺失时，需要为它生成独立配置。 */
+  needsIndependentConfig: boolean
+}
+
+const BRAND_CSS_VARS = ["--ant-color-primary", "--ss-primary-color"]
+const BACKGROUND_CSS_VARS = [
+  "--ss-bg-color",
+  "--ss-bg-color-light",
+  "--ss-bg-color-dark",
+  "--ss-bg-image",
+]
+const BACKGROUND_CUSTOM_KEYS = [
+  "--ss-bg-color",
+  "--ss-bg-color-light",
+  "--ss-bg-color-dark",
+  "--ss-bg-image",
+  "--ss-bg-blur",
+  "--ss-bg-dim",
+  "--ss-bg-opacity",
+  "--ss-bg-size",
+  "--ss-bg-position",
+]
+
+const hasText = (value?: string): boolean => Boolean(value && value.trim())
+
+const hasBackgroundValue = (value?: string): boolean => {
+  if (!hasText(value)) return false
+  const normalized = value!.trim().toLowerCase()
+  return normalized !== "none"
+}
+
+const hasBackgroundInCustom = (custom?: Record<string, string>): boolean => {
+  if (!custom) return false
+  return (
+    hasText(custom["--ss-bg-color"]) ||
+    hasText(custom["--ss-bg-color-light"]) ||
+    hasText(custom["--ss-bg-color-dark"]) ||
+    hasBackgroundValue(custom["--ss-bg-image"])
+  )
+}
+
+/** 检测主题自身是否配置了品牌色与背景。 */
+export function detectThemeEssentials(theme: themeConfig): ThemeEssentialsStatus {
+  const custom = theme.config?.custom || {}
+  const tdesign = theme.config?.tdesign || {}
+  const cssValues = extractCssVarValues(theme.config?.customCss)
+
+  const brandConfigured =
+    hasText(tdesign.brandColor) || BRAND_CSS_VARS.some((key) => hasText(cssValues[key]))
+  const backgroundConfigured =
+    hasBackgroundInCustom(custom) ||
+    BACKGROUND_CSS_VARS.some((key) =>
+      key === "--ss-bg-image" ? hasBackgroundValue(cssValues[key]) : hasText(cssValues[key])
+    )
+
+  return {
+    brandConfigured,
+    backgroundConfigured,
+    missingBrandColor: !brandConfigured,
+    missingBackground: !backgroundConfigured,
+    needsIndependentConfig: !brandConfigured || !backgroundConfigured,
+  }
+}
+
+const cloneValue = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
+const mergeNonEmpty = (
+  base: Record<string, string>,
+  override?: Record<string, string>
+): Record<string, string> => {
+  const next = { ...base }
+  Object.entries(override || {}).forEach(([key, value]) => {
+    if (typeof value !== "string") return
+    if (!value.trim()) return
+    if (value.trim().toLowerCase() === "none") return
+    next[key] = value
+  })
+  return next
+}
+
+/**
+ * 为「缺品牌色 / 背景」的主题挑选补全 donor，按优先级排列：
+ * 1. 当前全局主题（同模式时，用户最直观想拿到它现在的样子）
+ * 2. 同模式的内置默认主题
+ * 3. 当前全局主题（跨模式兜底）
+ * 4. 其余主题
+ */
+export function buildIndependentDonorList(
+  target: themeConfig,
+  themes: themeConfig[],
+  currentTheme?: themeConfig | null
+): themeConfig[] {
+  const result: themeConfig[] = []
+  const add = (candidate?: themeConfig | null) => {
+    if (!candidate || !candidate.config) return
+    if (candidate.id === target.id) return
+    if (result.some((item) => item.id === candidate.id)) return
+    result.push(candidate)
+  }
+
+  if (currentTheme && currentTheme.mode === target.mode) add(currentTheme)
+  const sameModeDefaultId = target.mode === "dark" ? "dark-default" : "light-default"
+  add(themes.find((item) => item.id === sameModeDefaultId))
+  add(currentTheme)
+  const otherModeDefaultId = target.mode === "dark" ? "light-default" : "dark-default"
+  add(themes.find((item) => item.id === otherModeDefaultId))
+  themes.forEach(add)
+
+  return result
+}
+
+/**
+ * 从 donor 里深拷贝一份独立配置给 target：
+ * - 只补 target 缺失的品牌色 / 背景，target 已有的值不覆盖；
+ * - 深拷贝 donor 的 tdesign / custom / antdTokens，避免与任何其他主题共享引用；
+ * - 保留 target 自己的 id / name / mode / customCss；target 没有 customCss 时沿用 donor 的。
+ * 不需要补全或 donor 不够用时返回 null。
+ */
+export function buildIndependentThemeConfig(
+  target: themeConfig,
+  donors: themeConfig | themeConfig[]
+): themeConfig | null {
+  const status = detectThemeEssentials(target)
+  if (!status.needsIndependentConfig) return null
+
+  const donorList = (Array.isArray(donors) ? donors : [donors]).filter(
+    (donor) => donor && donor.config && donor.id !== target.id
+  )
+  if (donorList.length === 0) return null
+
+  const primary = donorList[0]
+  const brandDonor = status.missingBrandColor
+    ? donorList.find((donor) => detectThemeEssentials(donor).brandConfigured)
+    : undefined
+  const backgroundDonor = status.missingBackground
+    ? donorList.find((donor) => detectThemeEssentials(donor).backgroundConfigured)
+    : undefined
+
+  if (status.missingBrandColor && !brandDonor) return null
+  if (status.missingBackground && !backgroundDonor) return null
+
+  const primaryTdesign = cloneValue(primary.config?.tdesign || {})
+  const brandDonorTdesign = brandDonor ? cloneValue(brandDonor.config?.tdesign || {}) : {}
+  const tdesignBase =
+    status.missingBrandColor && brandDonor
+      ? {
+          ...brandDonorTdesign,
+          ...primaryTdesign,
+        }
+      : primaryTdesign
+  // donor 的品牌色可能被 primary 的空串覆盖，或只写在 customCss 里，需要兜底取回来
+  if (status.missingBrandColor && brandDonor && !hasText(tdesignBase.brandColor)) {
+    if (hasText(brandDonorTdesign.brandColor)) {
+      tdesignBase.brandColor = brandDonorTdesign.brandColor
+    } else {
+      const donorCssVars = extractCssVarValues(brandDonor.config?.customCss)
+      const brandFromCss = donorCssVars["--ant-color-primary"] || donorCssVars["--ss-primary-color"]
+      if (brandFromCss) tdesignBase.brandColor = brandFromCss
+    }
+  }
+  const tdesign = mergeNonEmpty(tdesignBase, target.config?.tdesign)
+
+  const primaryCustom = cloneValue(primary.config?.custom || {})
+  const customBase =
+    status.missingBackground && backgroundDonor
+      ? {
+          ...cloneValue(backgroundDonor.config?.custom || {}),
+          ...primaryCustom,
+        }
+      : primaryCustom
+  // 背景 donor 的 custom 可能比 primary 更全，但 primary 已有的变量优先。
+  // 保证背景相关键在 primary 缺失时由 backgroundDonor 补齐。
+  if (status.missingBackground && backgroundDonor && !hasBackgroundInCustom(customBase)) {
+    const backgroundCustom = backgroundDonor.config?.custom || {}
+    BACKGROUND_CUSTOM_KEYS.forEach((key) => {
+      if (backgroundCustom[key] !== undefined) customBase[key] = backgroundCustom[key]
+    })
+    if (!hasBackgroundInCustom(customBase)) {
+      const donorCssVars = extractCssVarValues(backgroundDonor.config?.customCss)
+      BACKGROUND_CUSTOM_KEYS.forEach((key) => {
+        if (donorCssVars[key] !== undefined) customBase[key] = donorCssVars[key]
+      })
+    }
+  }
+  const custom = mergeNonEmpty(customBase, target.config?.custom)
+
+  const antdTokens = {
+    ...cloneValue(primary.config?.antdTokens || {}),
+    ...cloneValue(target.config?.antdTokens || {}),
+  }
+
+  const targetCss = target.config?.customCss
+  const customCss = hasText(targetCss) ? targetCss : primary.config?.customCss
+
+  const nextConfig: themeConfig["config"] = { tdesign, custom }
+  if (customCss !== undefined) nextConfig.customCss = customCss
+  if (Object.keys(antdTokens).length > 0) nextConfig.antdTokens = antdTokens
+
+  const next: themeConfig = {
+    ...target,
+    config: nextConfig,
+  }
+
+  const after = detectThemeEssentials(next)
+  if (status.missingBrandColor && after.missingBrandColor) return null
+  if (status.missingBackground && after.missingBackground) return null
+
+  return next
+}
+
+export interface IndependentThemeResolution {
+  theme: themeConfig
+  /** 是否生成了新的独立配置（true 时调用方需要把 theme 持久化到目标主题自己的 id 下）。 */
+  created: boolean
+}
+
+/** 检测并在需要时为单个主题生成独立配置（纯函数，不落库）。 */
+export function resolveIndependentTheme(
+  theme: themeConfig,
+  themes: themeConfig[],
+  currentTheme?: themeConfig | null
+): IndependentThemeResolution {
+  const status = detectThemeEssentials(theme)
+  if (!status.needsIndependentConfig) return { theme, created: false }
+  const donors = buildIndependentDonorList(theme, themes, currentTheme)
+  const next = buildIndependentThemeConfig(theme, donors)
+  if (!next) return { theme, created: false }
+  return { theme: next, created: true }
+}

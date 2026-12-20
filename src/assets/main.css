@@ -149,6 +149,41 @@ select {
   font-family: var(--ss-font-family) !important;
 }
 
+/*
+ * 带 prefix / suffix / allowClear 的 Input 结构是：
+ *   span.ant-input-affix-wrapper > input.ant-input
+ * 自定义主题 CSS 常会同时给 .ant-input 和 .ant-input-affix-wrapper 加边框，
+ * 结果内层 input 又被套上一个边框，出现「框中框」。
+ * 外层 affix wrapper 才是输入框本体，内层 input 统一去掉边框和投影。
+ */
+.ant-input-affix-wrapper > input.ant-input,
+.ant-input-affix-wrapper > input.ant-input:hover,
+.ant-input-affix-wrapper > input.ant-input:focus,
+.ant-input-affix-wrapper > textarea.ant-input,
+.ant-input-affix-wrapper > textarea.ant-input:hover,
+.ant-input-affix-wrapper > textarea.ant-input:focus {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.ant-input-affix-wrapper > input.ant-input:focus {
+  outline: none !important;
+}
+
+/*
+ * 侧边栏样式全部由 CSS 变量驱动：
+ *   --ss-sidebar-bg            整体背景（壁纸模式下自动做毛玻璃）
+ *   --ss-sidebar-text          菜单 / 标题文字
+ *   --ss-sidebar-item-hover    菜单悬浮背景，缺省回退到通用列表悬浮色 --ss-item-hover
+ *   --ss-sidebar-active-bg     选中项背景，未配置时由 applyTheme 用品牌色推导
+ *   --ss-sidebar-active-text   选中项文字，未配置时由 applyTheme 回退到品牌色
+ *   --ss-sidebar-shadow        悬浮展开面板的投影（颜色 + 距离 + 模糊，整体一个值）
+ *   --ss-sidebar-scrim         悬浮展开面板叠加在半透明底色上的提亮/压暗层（整体一个 background 值）
+ *   --ss-sidebar-status-accent 远程数据库状态卡片图标的强调色
+ */
 .ss-sidebar {
   color: var(--ss-sidebar-text, var(--ss-text-main));
 }
@@ -161,12 +196,34 @@ select {
   color: var(--ss-sidebar-text, var(--ss-text-main));
 }
 
+.ss-sidebar .ant-menu-item:not(.ant-menu-item-selected):hover {
+  background-color: var(
+    --ss-sidebar-item-hover,
+    var(--ss-item-hover, rgba(0, 0, 0, 0.04))
+  ) !important;
+}
+
 .ss-sidebar .ant-menu-item-selected {
   background-color: var(--ss-sidebar-active-bg, var(--ss-item-hover, transparent)) !important;
   color: var(
     --ss-sidebar-active-text,
     var(--ant-color-primary, var(--ss-sidebar-text, var(--ss-text-main)))
   );
+}
+
+/* 悬浮展开的侧边栏面板：半透明底色 + 毛玻璃 + 投影，全部走变量 */
+.ss-sidebar-floating-panel {
+  background: var(--ss-sidebar-scrim, transparent);
+  box-shadow: var(--ss-sidebar-shadow, 6px 0 18px rgba(0, 0, 0, 0.12));
+}
+
+/* 未配置提亮层时的兜底：深色模式下压暗，浅色模式下提亮 */
+html:not([theme-mode="dark"]) .ss-sidebar-floating-panel {
+  --ss-sidebar-scrim: linear-gradient(0deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.72));
+}
+
+html[theme-mode="dark"] .ss-sidebar-floating-panel {
+  --ss-sidebar-scrim: linear-gradient(0deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35));
 }
 
 @media (pointer: coarse) {

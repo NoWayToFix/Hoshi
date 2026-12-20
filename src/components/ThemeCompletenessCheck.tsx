@@ -18,6 +18,8 @@ interface props {
   donor?: themeConfig
   /** 补全后回调，把补全后的主题交给上层更新。 */
   onApply: (completed: themeConfig) => void
+  /** 全部齐全时不渲染成功提示（配置页默认不占位）。 */
+  hideWhenComplete?: boolean
 }
 
 /**
@@ -26,7 +28,12 @@ interface props {
  * 在 CSS 主题编辑弹窗里显示当前主题定义了哪些基础视觉项、缺了哪些，
  * 缺的可以一键从同模式的默认主题补全。
  */
-export const ThemeCompletenessCheck: React.FC<props> = ({ theme, donor, onApply }) => {
+export const ThemeCompletenessCheck: React.FC<props> = ({
+  theme,
+  donor,
+  onApply,
+  hideWhenComplete,
+}) => {
   const { t } = useTranslation()
 
   const report = useMemo(() => detectThemeCompleteness(theme), [theme])
@@ -47,6 +54,7 @@ export const ThemeCompletenessCheck: React.FC<props> = ({ theme, donor, onApply 
   }, [report])
 
   if (report.complete) {
+    if (hideWhenComplete) return null
     return (
       <Alert
         type="success"

@@ -1,0 +1,105 @@
+.auto-score-page {
+  padding: 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.auto-score-editor {
+  padding: 24px;
+  max-width: 800px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.auto-score-icon-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 20px;
+  color: var(--ant-color-primary, #1677ff);
+  background: var(--ant-color-primary-bg, rgba(22, 119, 255, 0.1));
+}
+
+.auto-score-rule-card {
+  height: 100%;
+  border-radius: 16px !important;
+  border: 1px solid var(--ss-border-color) !important;
+  background: var(--ss-card-bg) !important;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.auto-score-rule-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--ant-color-primary, #1677ff) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.auto-score-rule-card.is-disabled {
+  opacity: 0.72;
+}
+
+.auto-score-editor-panel {
+  border-radius: 16px;
+  border: 1px solid var(--ss-border-color);
+  background: var(--ss-card-bg);
+  padding: 16px;
+}
+
+.auto-score-item-card {
+  border-radius: 14px !important;
+  border: 1px solid var(--ss-border-color) !important;
+  background: var(--ss-card-bg) !important;
+}
+
+.auto-score-add-btn {
+  height: 52px !important;
+  border-radius: 14px !important;
+  border-style: dashed !important;
+  font-weight: 500;
+}
+
+.auto-score-summary-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.auto-score-picker-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--ss-border-color);
+  background: var(--ss-card-bg);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.auto-score-picker-option:hover {
+  border-color: var(--ant-color-primary, #1677ff);
+  background: var(--ss-item-hover, rgba(0, 0, 0, 0.03));
+}
+
+@media (max-width: 640px) {
+  .auto-score-page,
+  .auto-score-editor {
+    padding: 16px;
+  }
+}

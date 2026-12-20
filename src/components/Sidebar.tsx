@@ -297,7 +297,9 @@ export function Sidebar({
           <Space orientation="vertical" size={4} style={{ width: "100%" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <Space size={4}>
-                <CloudOutlined style={{ fontSize: "12px", color: "#1890ff" }} />
+                <CloudOutlined
+                  style={{ fontSize: "12px", color: "var(--ss-sidebar-status-accent, #1890ff)" }}
+                />
                 <span style={{ fontSize: "12px", fontWeight: 500 }}>{t("sidebar.remoteDb")}</span>
               </Space>
               <Tag
@@ -368,18 +370,17 @@ export function Sidebar({
 
       {showFloatingPanel && (
         <div
+          className="ss-sidebar-floating-panel"
           style={{
             position: "absolute",
             left: 0,
             top: 0,
             bottom: 0,
             width: "200px",
-            background:
-              "linear-gradient(0deg, rgba(250, 250, 250, 0.72), rgba(250, 250, 250, 0.72)), var(--ss-sidebar-bg)",
+            backgroundColor: "var(--ss-sidebar-bg)",
             backdropFilter: "blur(14px)",
             WebkitBackdropFilter: "blur(14px)",
             borderRight: "1px solid var(--ss-border-color)",
-            boxShadow: "6px 0 18px rgba(0, 0, 0, 0.12)",
             zIndex: 1200,
             display: "flex",
             flexDirection: "column",
