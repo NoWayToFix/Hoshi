@@ -19,7 +19,6 @@
   },
   "dependencies": {
     "@ant-design/icons": "^6.1.0",
-    "@musubi/hub-sdk": "link:/mnt/data/Documents/Coding/Musubi/sdk/ts",
     "@react-querybuilder/antd": "^8.14.0",
     "@react-querybuilder/dnd": "^8.14.0",
     "@tauri-apps/api": "2.12.5",

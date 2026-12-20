@@ -16,9 +16,6 @@ import { PluginRegistry, PluginProvider } from "./core/plugin"
 import { builtinPlugins } from "./plugins/builtins"
 import { ServiceProvider } from "./contexts/ServiceContext"
 import { api } from "./preload/types"
-import { startMusubiAgent } from "./musubiAgent"
-
-startMusubiAgent()
 
 if (!(window as any).api) {
   ;(window as any).api = api

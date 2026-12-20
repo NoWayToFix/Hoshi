@@ -6,7 +6,6 @@ import { rewardPlugin } from "./reward"
 import { studentTagsPlugin } from "./student-tags"
 import { themeCustomizerPlugin } from "./theme-customizer"
 import { virtualKeyboardPlugin } from "./virtual-keyboard"
-import { musubiPlugin } from "./musubi"
 
 export const builtinPlugins = [
   leaderboardPlugin,
@@ -17,5 +16,4 @@ export const builtinPlugins = [
   studentTagsPlugin,
   themeCustomizerPlugin,
   virtualKeyboardPlugin,
-  musubiPlugin,
 ]
