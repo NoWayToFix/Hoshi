@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Hoshi - Security Score Application"
 authors = ["Hoshi Team"]
 edition = "2021"
-rust-version = "1.70"
+rust-version = "1.81"
 
 [lib]
 name = "hoshi"
