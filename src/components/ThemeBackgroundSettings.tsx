@@ -305,7 +305,7 @@ export const ThemeBackgroundSettings: React.FC<props> = ({
           )}
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 180 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: "min(100%, 180px)", flex: 1 }}>
           <Space wrap>
             <Button
               type={hasImage ? "default" : "primary"}

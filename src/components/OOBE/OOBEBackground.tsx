@@ -17,6 +17,7 @@ const hexToRgb = (hex: string): { r: number; g: number; b: number } => {
 export const OOBEBackground: React.FC<OOBEBackgroundProps> = ({ primaryColor, mode }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const animationRef = useRef<number>(0)
+  const isMobile = window.matchMedia("(max-width: 575px)").matches
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -135,7 +136,9 @@ export const OOBEBackground: React.FC<OOBEBackgroundProps> = ({ primaryColor, mo
         width: "100%",
         height: "100%",
         zIndex: 0,
-        filter: "blur(40px)",
+        // 低端移动设备：canvas blur(40px) 每帧重绘 + 卡片 backdrop-filter 叠加会掉帧，
+        // 窄屏降半径（光斑本来就是软渐变，视觉差异可忽略）
+        filter: isMobile ? "blur(16px)" : "blur(40px)",
       }}
     />
   )

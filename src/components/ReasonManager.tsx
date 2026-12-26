@@ -1,7 +1,19 @@
 import React, { useState, useEffect, useCallback } from "react"
-import { Table, Button, Modal, Form, Input, InputNumber, message, Tag, Popconfirm } from "antd"
+import {
+  Table,
+  Button,
+  Modal,
+  Form,
+  Input,
+  InputNumber,
+  message,
+  Tag,
+  Popconfirm,
+  List,
+} from "antd"
 import type { ColumnsType } from "antd/es/table"
 import { useTranslation } from "react-i18next"
+import { useResponsiveContext } from "../contexts/ResponsiveContext"
 
 interface reason {
   id: number
@@ -13,6 +25,7 @@ interface reason {
 
 export const ReasonManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   const { t } = useTranslation()
+  const { isMobile } = useResponsiveContext()
   const [data, setData] = useState<reason[]>([])
   const [loading, setLoading] = useState(false)
   const [visible, setVisible] = useState(false)
@@ -96,6 +109,28 @@ export const ReasonManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
     }
   }
 
+  const renderDelta = (delta: number) => (
+    <span
+      style={{
+        color: delta > 0 ? "var(--ant-color-success, #52c41a)" : "var(--ant-color-error, #ff4d4f)",
+      }}
+    >
+      {delta > 0 ? `+${delta}` : delta}
+    </span>
+  )
+
+  const deleteButton = (row: reason) => (
+    <Popconfirm
+      title={t("reasons.deleteConfirm")}
+      onConfirm={() => handleDelete(row.id)}
+      disabled={!canEdit}
+    >
+      <Button type="link" danger disabled={!canEdit}>
+        {t("common.delete")}
+      </Button>
+    </Popconfirm>
+  )
+
   const columns: ColumnsType<reason> = [
     {
       title: t("reasons.category"),
@@ -110,54 +145,77 @@ export const ReasonManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       dataIndex: "delta",
       key: "delta",
       width: 100,
-      render: (delta: number) => (
-        <span
-          style={{
-            color:
-              delta > 0 ? "var(--ant-color-success, #52c41a)" : "var(--ant-color-error, #ff4d4f)",
-          }}
-        >
-          {delta > 0 ? `+${delta}` : delta}
-        </span>
-      ),
+      render: renderDelta,
     },
     {
       title: t("common.operation"),
       key: "operation",
       width: 150,
-      render: (_, row) => (
-        <Popconfirm
-          title={t("reasons.deleteConfirm")}
-          onConfirm={() => handleDelete(row.id)}
-          disabled={!canEdit}
-        >
-          <Button type="link" danger disabled={!canEdit}>
-            {t("common.delete")}
-          </Button>
-        </Popconfirm>
-      ),
+      render: (_, row) => deleteButton(row),
     },
   ]
 
   return (
-    <div style={{ padding: "24px" }}>
+    <div style={{ padding: isMobile ? "12px" : "24px" }}>
       {contextHolder}
-      <div style={{ marginBottom: "16px", display: "flex", justifyContent: "space-between" }}>
+      <div
+        style={{
+          marginBottom: "16px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 8,
+          flexWrap: "wrap",
+        }}
+      >
         <h2 style={{ margin: 0, color: "var(--ss-text-main)" }}>{t("reasons.title")}</h2>
         <Button type="primary" disabled={!canEdit} onClick={() => setVisible(true)}>
           {t("reasons.addReason")}
         </Button>
       </div>
 
-      <Table
-        dataSource={data}
-        columns={columns}
-        rowKey="id"
-        loading={loading}
-        bordered
-        pagination={{ pageSize: 50, total: data.length, defaultCurrent: 1 }}
-        style={{ backgroundColor: "var(--ss-card-bg)", color: "var(--ss-text-main)" }}
-      />
+      {isMobile ? (
+        // 窄屏：记录查阅类换 List 卡片双视图（同一数据源，保无障碍）
+        <List
+          dataSource={data}
+          rowKey="id"
+          loading={loading}
+          bordered
+          pagination={{ pageSize: 20 }}
+          style={{ backgroundColor: "var(--ss-card-bg)", color: "var(--ss-text-main)" }}
+          renderItem={(row) => (
+            <List.Item style={{ paddingInline: 12 }} actions={canEdit ? [deleteButton(row)] : []}>
+              <List.Item.Meta
+                title={
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 8,
+                    }}
+                  >
+                    <span>{row.content}</span>
+                    {renderDelta(row.delta)}
+                  </div>
+                }
+                description={<Tag>{row.category}</Tag>}
+              />
+            </List.Item>
+          )}
+        />
+      ) : (
+        <Table
+          dataSource={data}
+          columns={columns}
+          rowKey="id"
+          loading={loading}
+          bordered
+          scroll={{ x: "max-content" }}
+          pagination={{ pageSize: 50, total: data.length, defaultCurrent: 1 }}
+          style={{ backgroundColor: "var(--ss-card-bg)", color: "var(--ss-text-main)" }}
+        />
+      )}
 
       <Modal
         title={t("reasons.addTitle")}

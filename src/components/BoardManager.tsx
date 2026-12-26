@@ -17,6 +17,7 @@ import {
 } from "antd"
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from "@ant-design/icons"
 import { useTranslation } from "react-i18next"
+import { useResponsiveContext } from "../contexts/ResponsiveContext"
 
 type BoardStudentViewMode = "list" | "card" | "grid"
 type SplitDirection = "horizontal" | "vertical"
@@ -350,6 +351,7 @@ const removeListFromBoard = (board: BoardConfig, listId: string): BoardConfig =>
 
 export const BoardManager: React.FC<BoardManagerProps> = ({ canManage }) => {
   const { t } = useTranslation()
+  const { isMobile } = useResponsiveContext()
   const [messageApi, contextHolder] = message.useMessage()
   const [boards, setBoards] = useState<BoardConfig[]>([])
   const [activeBoardId, setActiveBoardId] = useState<string>("")
@@ -579,11 +581,11 @@ ORDER BY reward_points DESC, score DESC`,
   useEffect(() => {
     if (!dragState) return
 
-    const onMove = (event: MouseEvent) => {
+    const applyDelta = (clientX: number, clientY: number) => {
       const delta =
         dragState.direction === "horizontal"
-          ? event.clientX - dragState.startX
-          : event.clientY - dragState.startY
+          ? clientX - dragState.startX
+          : clientY - dragState.startY
       const ratio = clampRatio(dragState.startRatio + delta / dragState.containerSize)
 
       mutateBoards((prev) =>
@@ -598,13 +600,26 @@ ORDER BY reward_points DESC, score DESC`,
       )
     }
 
+    const onMove = (event: MouseEvent) => applyDelta(event.clientX, event.clientY)
+    const onTouchMove = (event: TouchEvent) => {
+      // 触屏拖拽分栏：阻止页面滚动接管手势
+      if (event.cancelable) event.preventDefault()
+      const touch = event.touches[0]
+      if (touch) applyDelta(touch.clientX, touch.clientY)
+    }
     const onUp = () => setDragState(null)
 
     window.addEventListener("mousemove", onMove)
     window.addEventListener("mouseup", onUp)
+    window.addEventListener("touchmove", onTouchMove, { passive: false })
+    window.addEventListener("touchend", onUp)
+    window.addEventListener("touchcancel", onUp)
     return () => {
       window.removeEventListener("mousemove", onMove)
       window.removeEventListener("mouseup", onUp)
+      window.removeEventListener("touchmove", onTouchMove)
+      window.removeEventListener("touchend", onUp)
+      window.removeEventListener("touchcancel", onUp)
     }
   }, [dragState, mutateBoards])
 
@@ -761,7 +776,7 @@ ORDER BY reward_points DESC, score DESC`,
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("common.noData")} />
             ),
           }}
-          scroll={{ x: true }}
+          scroll={{ x: "max-content" }}
           pagination={{ pageSize: 20, showSizeChanger: false }}
           size="small"
         />
@@ -774,10 +789,10 @@ ORDER BY reward_points DESC, score DESC`,
           display: "grid",
           gridTemplateColumns:
             list.viewMode === "grid"
-              ? "repeat(auto-fill, minmax(102px, 1fr))"
+              ? "repeat(auto-fill, minmax(min(100%, 102px), 1fr))"
               : list.viewMode === "list"
                 ? "1fr"
-                : "repeat(auto-fill, minmax(220px, 1fr))",
+                : "repeat(auto-fill, minmax(min(100%, 220px), 1fr))",
           gap: 12,
         }}
       >
@@ -1039,8 +1054,29 @@ ORDER BY reward_points DESC, score DESC`,
       )
     }
 
-    const isHorizontal = node.direction === "horizontal"
+    // 窄屏：水平分栏强制纵向堆叠——360px 窗横切两列各只剩 ~150px，不可读
+    const isHorizontal = node.direction === "horizontal" && !isMobile
+    // 视觉把手 8px，但触屏命中区要 ≥24px：用伪元素外扩（见 main.css .ss-split-handle）
     const handleSize = 8
+
+    const startDrag = (clientX: number, clientY: number) => {
+      if (!canManage) return
+      const container = panelRefs.current[node.id]
+      if (!container) return
+      const rect = container.getBoundingClientRect()
+      const containerSize = isHorizontal ? rect.width : rect.height
+      if (containerSize <= 0) return
+
+      setDragState({
+        boardId: board.id,
+        splitNodeId: node.id,
+        direction: node.direction,
+        startRatio: node.ratio,
+        startX: clientX,
+        startY: clientY,
+        containerSize,
+      })
+    }
 
     return (
       <div
@@ -1059,23 +1095,11 @@ ORDER BY reward_points DESC, score DESC`,
           {renderLayoutNode(board, node.first)}
         </div>
         <div
-          onMouseDown={(event) => {
-            if (!canManage) return
-            const container = panelRefs.current[node.id]
-            if (!container) return
-            const rect = container.getBoundingClientRect()
-            const containerSize = isHorizontal ? rect.width : rect.height
-            if (containerSize <= 0) return
-
-            setDragState({
-              boardId: board.id,
-              splitNodeId: node.id,
-              direction: node.direction,
-              startRatio: node.ratio,
-              startX: event.clientX,
-              startY: event.clientY,
-              containerSize,
-            })
+          className="ss-split-handle"
+          onMouseDown={(event) => startDrag(event.clientX, event.clientY)}
+          onTouchStart={(event) => {
+            const touch = event.touches[0]
+            if (touch) startDrag(touch.clientX, touch.clientY)
           }}
           style={{
             flex: `0 0 ${handleSize}px`,
@@ -1084,6 +1108,8 @@ ORDER BY reward_points DESC, score DESC`,
             borderRadius: 4,
             opacity: canManage ? 0.85 : 0.5,
             margin: isHorizontal ? "0 4px" : "4px 0",
+            position: "relative",
+            touchAction: "none",
           }}
           title={t("board.dragHandle")}
         />
@@ -1107,11 +1133,13 @@ ORDER BY reward_points DESC, score DESC`,
   return (
     <div
       style={{
-        padding: 24,
+        padding: isMobile ? 12 : 24,
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        overflow: "hidden",
+        // 窄屏放弃固定高度内滚，改页面整体自然流式滚动
+        overflow: isMobile ? "visible" : "hidden",
+        overflowY: isMobile ? "auto" : undefined,
         boxSizing: "border-box",
       }}
     >
@@ -1142,7 +1170,7 @@ ORDER BY reward_points DESC, score DESC`,
               {canManage ? t("board.editable") : t("board.readonly")}
             </Tag>
           </Space>
-          <Space>
+          <Space wrap>
             <Button
               icon={<PlusOutlined />}
               onClick={() => splitSelectedLeaf("horizontal")}
@@ -1237,7 +1265,7 @@ ORDER BY reward_points DESC, score DESC`,
         onOk={() => setEditingListId(null)}
         okText={t("common.confirm")}
         cancelText={t("common.cancel")}
-        width={860}
+        width={{ xs: "100%", md: 860 }}
       >
         {editingList && activeBoard && (
           <Space direction="vertical" style={{ width: "100%" }} size={12}>
@@ -1247,9 +1275,9 @@ ORDER BY reward_points DESC, score DESC`,
               placeholder={t("board.listNamePlaceholder")}
               disabled={!canManage}
             />
-            <Space>
+            <Space wrap style={{ width: "100%" }}>
               <Select
-                style={{ width: 260 }}
+                style={{ width: 260, maxWidth: "100%" }}
                 placeholder={t("board.applyPreset")}
                 options={presets.map((preset) => ({
                   value: preset.id,

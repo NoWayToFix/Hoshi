@@ -136,7 +136,51 @@
     "languageHint": "选择界面显示语言",
     "theme": "主题",
     "themeEditor": {
-      "open": "高级主题编辑"
+      "open": "高级主题编辑",
+      "title": "编辑主题",
+      "saveTheme": "保存主题",
+      "resetDefault": "恢复默认",
+      "cancel": "取消",
+      "basicInfo": "基本信息",
+      "themeName": "主题名称",
+      "themeNamePlaceholder": "填主题名",
+      "colorMode": "色彩模式",
+      "lightModeOption": "浅色 (Light)",
+      "darkModeOption": "深色 (Dark)",
+      "themeId": "主题 ID（唯一标识）",
+      "themeIdHelp": "建议用英文，比如 my-theme",
+      "themeIdPlaceholder": "填主题 ID",
+      "brandSection": "品牌色 (Brand)",
+      "brandColor": "主品牌色",
+      "brandColorHelp": "会自动派生色阶",
+      "customSection": "界面配色 (Custom)",
+      "bgColorPlaceholder": "比如 #ffffff 或 linear-gradient(...)",
+      "tokenSection": "Ant Design Token (CSS-in-JS)",
+      "borderRadius": "圆角大小 (borderRadius)",
+      "fontSize": "基础字号 (fontSize)",
+      "colorBgContainer": "容器背景色 (colorBgContainer)",
+      "colorBgContainerPlaceholder": "留空则用默认值，比如 #ffffff 或 #1f1f1f",
+      "wallpaperSection": "自定义背景（壁纸）",
+      "cssSection": "自定义 CSS 注入",
+      "cssLabel": "CSS 样式表（可覆盖 --ant-* 和 --ss-* 变量，也支持任意选择器，改了立刻生效）",
+      "groups": {
+        "background": "背景颜色",
+        "text": "文字颜色",
+        "border": "边框与分割线",
+        "interaction": "交互状态"
+      },
+      "items": {
+        "--ss-bg-color": "全局背景",
+        "--ss-card-bg": "卡片背景",
+        "--ss-header-bg": "顶部栏背景",
+        "--ss-sidebar-bg": "侧边栏背景",
+        "--ss-text-main": "主要文字",
+        "--ss-text-secondary": "次要文字",
+        "--ss-sidebar-active-text": "侧边栏选中文字",
+        "--ss-border-color": "通用边框",
+        "--ss-item-hover": "列表悬浮",
+        "--ss-sidebar-active-bg": "侧边栏选中背景"
+      }
     },
     "password": "设置密码",
     "themeMode": "模式",
@@ -272,6 +316,7 @@
       "importHint": "导入会覆盖现有的学生、理由、积分记录和设置（密码这类安全设置不会覆盖）。",
       "logs": "日志",
       "logLevel": "日志级别",
+      "logLevelUpdateFailed": "更新失败",
       "logOperation": "日志操作",
       "viewLogs": "查看日志",
       "exportLogs": "导出日志",
@@ -360,6 +405,7 @@
     "home": "首页",
     "students": "学生管理",
     "score": "积分操作",
+    "more": "更多",
     "boards": "看板",
     "leaderboard": "排行榜",
     "settlements": "结算历史",
@@ -376,7 +422,16 @@
     "syncFailed": "同步失败",
     "getDbStatusFailed": "获取数据库状态失败",
     "notRemoteMode": "当前不是远程数据库模式，请重启应用后重试",
-    "dbNotConnected": "数据库未连接"
+    "dbNotConnected": "数据库未连接",
+    "syncConflictTitle": "检测到本地与远程数据冲突",
+    "syncConflictHint": "自动同步发现冲突，请选择冲突时优先保留哪一侧的数据。",
+    "syncConflictLocal": "本地：",
+    "syncConflictRemote": "远程：",
+    "syncConflictTruncated": "仅显示前 30 条冲突...",
+    "syncConflictKeepRemote": "保留远程",
+    "syncConflictKeepLocal": "保留本地",
+    "syncCompleted": "同步完成（同步 {{synced}} 条，解决冲突 {{resolved}} 条）",
+    "devBanner": "开发中画面,不代表最终品质"
   },
   "auth": {
     "unlock": "权限解锁",
@@ -625,6 +680,10 @@
     "change": "变动",
     "reason": "理由",
     "time": "时间",
+    "historyTitle": "积分流水",
+    "prevScore": "原分值",
+    "currScore": "新分值",
+    "noRecords": "暂无记录",
     "undoConfirm": "确定要撤销这条记录吗？学生积分将回滚。",
     "undo": "撤销",
     "undoSuccess": "已撤销操作",
@@ -945,13 +1004,73 @@
     "nameTooLong": "标签名称不能超过 30 个字符",
     "addFailed": "添加标签失败",
     "deleteSuccess": "标签删除成功",
-    "deleteFailed": "删除标签失败"
+    "deleteFailed": "删除标签失败",
+    "deleteTagConfirm": "确认删除标签「{{name}}」？该标签会从所有学生身上移除。"
   },
   "recovery": {
     "title": "Hoshi 找回字符串",
     "saved": "我已保存",
     "export": "导出文本文件",
+    "fileContent": "Hoshi 找回字符串: {{code}}\n",
     "exportHint": "建议导出后另存一份，丢了就找不回来了。",
     "hint": "建议导出后离线保存，遗失将无法找回。"
+  },
+  "plugins": {
+    "title": "功能模块与插件管理",
+    "subtitle": "Hoshi 采用模块化微内核架构，除核心积分体系外，所有附加功能均作为独立插件运行。您可以随时拆卸或按需启用对应模块。",
+    "empty": "暂无可用插件",
+    "enabled": "已启用",
+    "disabled": "已卸载",
+    "statusDisabled": "已停用",
+    "statusFailed": "启动失败",
+    "statusError": "异常: {{error}}",
+    "statusPending": "等待依赖服务",
+    "statusRunning": "运行中",
+    "statusReady": "就绪",
+    "categories": {
+      "analytics": "统计与排行",
+      "history": "归档与结算",
+      "display": "大屏与展示",
+      "automation": "自动化规则",
+      "reward": "激励与奖品",
+      "tagging": "标签与分组",
+      "appearance": "外观与主题",
+      "input": "输入辅助",
+      "extension": "通用扩展"
+    },
+    "items": {
+      "board": {
+        "name": "大屏看板",
+        "description": "适用于教室大屏与投影仪的实时积分看板，支持分组展示与全屏沉浸模式。"
+      },
+      "leaderboard": {
+        "name": "积分排行榜",
+        "description": "提供日、周、月等多时间跨度的积分排名、统计对比及 Excel 导出功能。"
+      },
+      "autoScore": {
+        "name": "自动积分引擎",
+        "description": "基于事件驱动与定时器的自动化加扣分规则引擎，支持可视化规则编排与条件判定。"
+      },
+      "reward": {
+        "name": "积分奖品商城",
+        "description": "通过累积的积分兑换实体或虚拟奖品，包含奖品阶梯定价、兑换记录与库存设置。"
+      },
+      "settlement": {
+        "name": "结算与历史归档",
+        "description": "支持周期性结算、学生积分重置清零，并对各阶段积分历史与排行榜进行归档查阅。"
+      },
+      "studentTags": {
+        "name": "学生标签分组",
+        "description": "为学生建立多维标签分类与兴趣/职能分组，支持批量归类与标签筛选视图。"
+      },
+      "themeCustomizer": {
+        "name": "主题工坊",
+        "description": "提供高级调色盘、深浅色模式细腻微调、自定义 CSS 与个性化视觉背景设计能力。"
+      },
+      "virtualKeyboard": {
+        "name": "触屏拼音键盘",
+        "description": "专为大屏与触屏一体机打造的虚拟拼音软键盘，支持 T9 九宫格与 QWERTY 全键盘快速检索学生。"
+      }
+    }
   }
 }

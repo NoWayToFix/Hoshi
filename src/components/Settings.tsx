@@ -596,7 +596,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
   const tabItems = [
     {
       key: "plugins",
-      label: t("sidebar.plugins", "功能插件"),
+      label: t("sidebar.plugins"),
       children: (
         <Card style={{ backgroundColor: "var(--ss-card-bg)", color: "var(--ss-text-main)" }}>
           <PluginManagerView />
@@ -608,7 +608,11 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
       label: t("settings.tabs.appearance"),
       children: (
         <Card style={{ backgroundColor: "var(--ss-card-bg)", color: "var(--ss-text-main)" }}>
-          <Form layout="horizontal" labelCol={{ span: 4 }} wrapperCol={{ span: 20 }}>
+          <Form
+            layout="horizontal"
+            labelCol={isMobile ? { span: 24 } : { span: 4 }}
+            wrapperCol={isMobile ? { span: 24 } : { span: 20 }}
+          >
             <Form.Item label={t("settings.language")}>
               <Select
                 value={currentLanguage}
@@ -617,7 +621,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
                   setCurrentLanguage(v)
                   messageApi.success(t("common.success"))
                 }}
-                style={{ width: "320px" }}
+                style={isMobile ? { width: "100%" } : { width: "320px" }}
                 options={languageOptions.map((opt) => ({
                   value: opt.value,
                   label: opt.label,
@@ -640,7 +644,11 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
 
           <Divider />
 
-          <Form layout="horizontal" labelCol={{ span: 4 }} wrapperCol={{ span: 20 }}>
+          <Form
+            layout="horizontal"
+            labelCol={isMobile ? { span: 24 } : { span: 4 }}
+            wrapperCol={isMobile ? { span: 24 } : { span: 20 }}
+          >
             <Form.Item label={t("settings.searchKeyboard.title")}>
               <Select
                 value={settings.search_keyboard_layout || "qwerty26"}
@@ -655,7 +663,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
                     messageApi.error(res.message || t("settings.general.saveFailed"))
                   }
                 }}
-                style={{ width: "320px" }}
+                style={isMobile ? { width: "100%" } : { width: "320px" }}
                 disabled={!canAdmin}
                 options={[
                   { value: "qwerty26", label: t("settings.searchKeyboard.options.qwerty26") },
@@ -708,7 +716,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
                     messageApi.error(res.message || t("settings.general.saveFailed"))
                   }
                 }}
-                style={{ width: "320px" }}
+                style={isMobile ? { width: "100%" } : { width: "320px" }}
                 disabled={!canAdmin}
                 options={[
                   { value: "0.7", label: t("settings.zoomOptions.small70") },
@@ -778,7 +786,11 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
 
             <Divider />
 
-            <Form layout="horizontal" labelCol={{ span: 4 }} wrapperCol={{ span: 20 }}>
+            <Form
+              layout="horizontal"
+              labelCol={isMobile ? { span: 24 } : { span: 4 }}
+              wrapperCol={isMobile ? { span: 24 } : { span: 20 }}
+            >
               <Form.Item label={t("settings.security.adminPassword")}>
                 <Input
                   value={adminPassword}
@@ -800,7 +812,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
               </Form.Item>
 
               <Form.Item label={t("common.operation")}>
-                <Space>
+                <Space wrap>
                   <Button
                     type="primary"
                     onClick={savePasswords}
@@ -826,12 +838,12 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
             <div style={{ fontWeight: 600, marginBottom: "12px" }}>
               {t("settings.security.recoveryReset")}
             </div>
-            <Space>
+            <Space wrap style={{ width: "100%" }}>
               <Input
                 value={recoveryToReset}
                 onChange={(e) => setRecoveryToReset(e.target.value)}
                 placeholder={t("settings.security.recoveryPlaceholder")}
-                style={{ width: "420px" }}
+                style={isMobile ? { width: "100%" } : { width: "420px" }}
               />
               <Button type="primary" onClick={resetByRecovery}>
                 {t("settings.security.resetPassword")}
@@ -1030,7 +1042,11 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
             title={t("settings.data.logs")}
             style={{ backgroundColor: "var(--ss-card-bg)", color: "var(--ss-text-main)" }}
           >
-            <Form layout="horizontal" labelCol={{ span: 4 }} wrapperCol={{ span: 20 }}>
+            <Form
+              layout="horizontal"
+              labelCol={isMobile ? { span: 24 } : { span: 4 }}
+              wrapperCol={isMobile ? { span: 24 } : { span: 20 }}
+            >
               <Form.Item label={t("settings.data.logLevel")}>
                 <Select
                   value={settings.log_level}
@@ -1042,10 +1058,10 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
                       setSettings((prev) => ({ ...prev, log_level: next }))
                       messageApi.success(t("settings.general.saved"))
                     } else {
-                      messageApi.error(res.message || "更新失败")
+                      messageApi.error(res.message || t("settings.data.logLevelUpdateFailed"))
                     }
                   }}
-                  style={{ width: "320px" }}
+                  style={isMobile ? { width: "100%" } : { width: "320px" }}
                   options={[
                     { value: "debug", label: t("settings.data.logLevels.debug") },
                     { value: "info", label: t("settings.data.logLevels.info") },
@@ -1055,7 +1071,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
                 />
               </Form.Item>
               <Form.Item label={t("settings.data.logOperation")}>
-                <Space>
+                <Space wrap>
                   <Button loading={logsLoading} onClick={showLogs}>
                     {t("settings.data.viewLogs")}
                   </Button>
@@ -1069,7 +1085,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
                       else messageApi.error(res.message || t("settings.data.clearFailed"))
                     }}
                   >
-                    清空日志
+                    {t("settings.data.clearLogs")}
                   </Button>
                 </Space>
               </Form.Item>
@@ -1199,13 +1215,17 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
               <Tag>{t("settings.mcp.noUrl")}</Tag>
             )}
           </Space>
-          <Form layout="horizontal" labelCol={{ span: 4 }} wrapperCol={{ span: 20 }}>
+          <Form
+            layout="horizontal"
+            labelCol={isMobile ? { span: 24 } : { span: 4 }}
+            wrapperCol={isMobile ? { span: 24 } : { span: 20 }}
+          >
             <Form.Item label={t("settings.mcp.host")}>
               <Input
                 value={mcpConfig.host}
                 onChange={(e) => setMcpConfig((prev) => ({ ...prev, host: e.target.value }))}
                 disabled={!canAdmin || mcpStatus.is_running}
-                style={{ width: "280px" }}
+                style={isMobile ? { width: "100%" } : { width: "280px" }}
                 placeholder="127.0.0.1"
               />
             </Form.Item>
@@ -1221,12 +1241,12 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
                   }
                 }}
                 disabled={!canAdmin || mcpStatus.is_running}
-                style={{ width: "180px" }}
+                style={isMobile ? { width: "100%" } : { width: "180px" }}
                 placeholder="3901"
               />
             </Form.Item>
             <Form.Item label={t("common.operation")}>
-              <Space>
+              <Space wrap>
                 <Button
                   type="primary"
                   onClick={startMcpServer}
@@ -1262,7 +1282,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
             {t("settings.app.description")}
           </div>
           <div style={{ marginTop: "8px" }}>
-            <Space>
+            <Space wrap>
               <Button onClick={confirmRestartApp} loading={appRestartLoading}>
                 {t("settings.app.restart")}
               </Button>
@@ -1279,7 +1299,7 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
   return (
     <div
       style={{
-        padding: "24px",
+        padding: isMobile ? "12px" : "24px",
         maxWidth: "900px",
         margin: "0 auto",
         color: "var(--ss-text-main)",
@@ -1328,11 +1348,11 @@ export const Settings: React.FC<{ permission: permissionLevel }> = ({ permission
                 downloadTextFile(
                   recoveryDialogFilename ||
                     `hoshi_recovery_${new Date().toISOString().slice(0, 10)}.txt`,
-                  `Hoshi 找回字符串: ${recoveryDialogString}\n`
+                  t("recovery.fileContent", { code: recoveryDialogString })
                 )
               }
             >
-              导出文本文件
+              {t("recovery.export")}
             </Button>
           </Space>
           <div style={{ fontSize: "12px", color: "var(--ss-text-secondary)" }}>

@@ -1,7 +1,8 @@
 import React from "react"
-import { Button, Card, Popconfirm, Space, Switch, Tooltip, Typography } from "antd"
+import { Button, Card, Popconfirm, Popover, Space, Switch, Typography } from "antd"
 import { DeleteOutlined, EditOutlined, ThunderboltFilled } from "@ant-design/icons"
 import { useTranslation } from "react-i18next"
+import { useResponsiveContext } from "../../contexts/ResponsiveContext"
 import {
   detectRelationMode,
   formatRuleTime,
@@ -27,6 +28,7 @@ export const AutoScoreRuleCard: React.FC<AutoScoreRuleCardProps> = ({
   onDelete,
 }) => {
   const { t } = useTranslation()
+  const { isMobile } = useResponsiveContext()
 
   const triggers = rule.triggers || []
   const actions = rule.actions || []
@@ -111,9 +113,16 @@ export const AutoScoreRuleCard: React.FC<AutoScoreRuleCardProps> = ({
           >
             {t("autoScore.whenLabel")}
           </span>
-          <span className="auto-score-summary-text" title={triggerSummary}>
-            {triggerSummary}
-          </span>
+          {isMobile ? (
+            // 触屏无 hover，title 不可达：摘要改 Popover 点按查看完整内容
+            <Popover content={triggerSummary} placement="bottom">
+              <span className="auto-score-summary-text">{triggerSummary}</span>
+            </Popover>
+          ) : (
+            <span className="auto-score-summary-text" title={triggerSummary}>
+              {triggerSummary}
+            </span>
+          )}
         </div>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
           <span
@@ -126,9 +135,15 @@ export const AutoScoreRuleCard: React.FC<AutoScoreRuleCardProps> = ({
           >
             {t("autoScore.thenLabel")}
           </span>
-          <span className="auto-score-summary-text" title={actionSummary}>
-            {actionSummary}
-          </span>
+          {isMobile ? (
+            <Popover content={actionSummary} placement="bottom">
+              <span className="auto-score-summary-text">{actionSummary}</span>
+            </Popover>
+          ) : (
+            <span className="auto-score-summary-text" title={actionSummary}>
+              {actionSummary}
+            </span>
+          )}
         </div>
       </div>
 
@@ -143,12 +158,18 @@ export const AutoScoreRuleCard: React.FC<AutoScoreRuleCardProps> = ({
           gap: 8,
         }}
       >
-        <Tooltip title={rule.studentNames.join("、")}>
+        {isMobile && rule.studentNames.length > 0 ? (
+          <Popover content={rule.studentNames.join("、")} placement="top">
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {studentsText}
+            </Typography.Text>
+          </Popover>
+        ) : (
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {studentsText}
           </Typography.Text>
-        </Tooltip>
-        <Space size={2}>
+        )}
+        <Space size={isMobile ? 8 : 2}>
           <Button type="text" size="small" icon={<EditOutlined />} onClick={onEdit}>
             {t("common.edit")}
           </Button>

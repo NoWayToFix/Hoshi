@@ -430,7 +430,21 @@ export const ScenarioEditor: React.FC<ScenarioEditorProps> = ({
     <div className="auto-score-editor">
       {contextHolder}
 
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+      {/* 窄屏下标题+操作条吸顶：编辑页主体很长，滚到一半也能保存/退出 */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          marginBottom: 20,
+          position: "sticky",
+          top: 0,
+          zIndex: 10,
+          background: "var(--ss-app-bg, var(--ss-bg-color))",
+          paddingTop: 8,
+          paddingBottom: 8,
+        }}
+      >
         <Button
           shape="circle"
           icon={<CloseOutlined />}
@@ -574,7 +588,7 @@ export const ScenarioEditor: React.FC<ScenarioEditorProps> = ({
         }
         footer={null}
         onCancel={() => setPicker(null)}
-        width={420}
+        width={{ xs: "100%", sm: 420 }}
         centered
         destroyOnHidden
       >

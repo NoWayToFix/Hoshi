@@ -5,6 +5,7 @@ import { Routes, Route, Navigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { WindowControls } from "./WindowControls"
 import { useActiveRoutes } from "../core/plugin"
+import { useResponsiveContext } from "../contexts/ResponsiveContext"
 
 const loadHome = () => import("./Home")
 const loadStudentManager = () => import("./StudentManager")
@@ -40,10 +41,7 @@ interface ContentAreaProps {
   onAuthClick: () => void
   onLogout: () => void
   showWindowControls: boolean
-  isPortraitMode: boolean
   sidebarCollapsed: boolean
-  floatingExpand: boolean
-  floatingExpanded: boolean
   onToggleSidebar: () => void
 }
 
@@ -53,14 +51,12 @@ export function ContentArea({
   onAuthClick,
   onLogout,
   showWindowControls,
-  isPortraitMode,
   sidebarCollapsed,
-  floatingExpand,
-  floatingExpanded,
   onToggleSidebar,
 }: ContentAreaProps): React.JSX.Element {
   const { t } = useTranslation()
   const activeRoutes = useActiveRoutes()
+  const { isMobile } = useResponsiveContext()
 
   useEffect(() => {
     let cancelled = false
@@ -115,6 +111,9 @@ export function ContentArea({
             flexShrink: 0,
             WebkitAppRegion: "drag",
             position: "relative",
+            // 移动壳顶栏吃 iOS 刘海/状态栏 inset（桌面为 0）
+            paddingTop: "var(--ss-safe-area-top, 0px)",
+            boxSizing: "content-box",
           } as React.CSSProperties
         }
       >
@@ -128,7 +127,7 @@ export function ContentArea({
               WebkitAppRegion: "no-drag",
               flexShrink: 0,
               position: "relative",
-              zIndex: floatingExpand && sidebarCollapsed && floatingExpanded ? 1301 : 1,
+              zIndex: 1,
             } as React.CSSProperties
           }
         >
@@ -137,19 +136,15 @@ export function ContentArea({
             size="small"
             onClick={onToggleSidebar}
             icon={
-              floatingExpand && sidebarCollapsed ? (
-                floatingExpanded ? (
-                  <MenuFoldOutlined />
-                ) : (
-                  <MenuUnfoldOutlined />
-                )
+              isMobile ? (
+                <MenuUnfoldOutlined />
               ) : sidebarCollapsed ? (
                 <MenuUnfoldOutlined />
               ) : (
                 <MenuFoldOutlined />
               )
             }
-            title={sidebarCollapsed ? "展开导航栏" : "收起导航栏"}
+            title={isMobile ? t("sidebar.more") : sidebarCollapsed ? "展开导航栏" : "收起导航栏"}
             style={{ width: "32px", height: "32px" }}
           />
         </div>
@@ -190,7 +185,17 @@ export function ContentArea({
         {showWindowControls && <WindowControls />}
       </div>
 
-      <Content style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
+      <Content
+        style={{
+          flex: 1,
+          overflowY: "auto",
+          overflowX: "hidden",
+          // 窄屏底部 TabBar 是 fixed 悬浮，给滚动容器留出它的高度
+          paddingBottom: isMobile
+            ? "calc(var(--ss-mobile-tabbar-height, 56px) + var(--ss-safe-area-bottom, 0px))"
+            : 0,
+        }}
+      >
         <Suspense
           fallback={
             <div
@@ -210,12 +215,7 @@ export function ContentArea({
           <Routes>
             <Route
               path="/"
-              element={
-                <Home
-                  canEdit={permission === "admin" || permission === "points"}
-                  isPortraitMode={isPortraitMode}
-                />
-              }
+              element={<Home canEdit={permission === "admin" || permission === "points"} />}
             />
             <Route path="/students" element={<StudentManager canEdit={permission === "admin"} />} />
             <Route

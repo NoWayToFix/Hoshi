@@ -19,8 +19,12 @@ export type PluginCategory =
 export interface PluginMetadata {
   id: string
   name: string
+  /** i18n key；存在时优先用它翻译（插件管理页展示），name 作为 fallback */
+  nameKey?: string
   version: string
   description: string
+  /** i18n key；存在时优先用它翻译（插件管理页展示），description 作为 fallback */
+  descriptionKey?: string
   author?: string
   icon?: React.ReactNode
   category: PluginCategory

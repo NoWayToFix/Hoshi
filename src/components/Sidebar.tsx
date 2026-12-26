@@ -1,4 +1,4 @@
-import { Layout, Menu, Card, Tag, Button, Space, message } from "antd"
+import { Layout, Menu, Card, Tag, Button, Space, Drawer, message } from "antd"
 import {
   UserOutlined,
   SettingOutlined,
@@ -9,11 +9,13 @@ import {
   CloudOutlined,
   UploadOutlined,
   BlockOutlined,
+  MenuOutlined,
 } from "@ant-design/icons"
 import { useState, useEffect, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import appLogo from "../assets/logoHD.svg"
 import { useActiveMenuItems } from "../core/plugin"
+import { useResponsiveContext } from "../contexts/ResponsiveContext"
 
 const { Sider } = Layout
 
@@ -22,9 +24,9 @@ interface SidebarProps {
   permission: "admin" | "points" | "view"
   onMenuChange: (value: string) => void
   collapsed: boolean
-  floatingExpand: boolean
-  floatingExpanded: boolean
-  onFloatingExpandedChange: (expanded: boolean) => void
+  /** 窄屏「更多」抽屉是否展开（完整菜单）。 */
+  mobileMenuOpen: boolean
+  onMobileMenuOpenChange: (open: boolean) => void
 }
 
 interface DbStatus {
@@ -38,11 +40,11 @@ export function Sidebar({
   permission,
   onMenuChange,
   collapsed,
-  floatingExpand,
-  floatingExpanded,
-  onFloatingExpandedChange,
+  mobileMenuOpen,
+  onMobileMenuOpenChange,
 }: SidebarProps): React.JSX.Element {
   const { t } = useTranslation()
+  const { isMobile } = useResponsiveContext()
   const [dbStatus, setDbStatus] = useState<DbStatus>({ type: "sqlite", connected: true })
   const [syncLoading, setSyncLoading] = useState(false)
   const [messageApi, contextHolder] = message.useMessage()
@@ -104,12 +106,6 @@ export function Sidebar({
   }
 
   const [forceSyncLoading, setForceSyncLoading] = useState(false)
-
-  useEffect(() => {
-    if (!floatingExpand || !collapsed) {
-      onFloatingExpandedChange(false)
-    }
-  }, [floatingExpand, collapsed, onFloatingExpandedChange])
 
   const handleForceSync = async () => {
     if (!(window as any).api) return
@@ -189,7 +185,7 @@ export function Sidebar({
       {
         key: "plugins",
         icon: <BlockOutlined />,
-        label: t("sidebar.plugins", "功能插件"),
+        label: t("sidebar.plugins"),
         disabled: permission !== "admin",
       },
       {
@@ -202,8 +198,6 @@ export function Sidebar({
 
     return [...coreTopItems, ...pluginItems, ...coreBottomItems]
   }, [permission, pluginMenuItems, t])
-
-  const showFloatingPanel = floatingExpand && collapsed && floatingExpanded
 
   const renderSidebarBody = (isCollapsedView: boolean, hideMenu = false) => (
     <>
@@ -270,8 +264,9 @@ export function Sidebar({
             selectedKeys={[activeMenu]}
             onClick={({ key }) => {
               onMenuChange(key)
-              if (floatingExpand && collapsed) {
-                onFloatingExpandedChange(false)
+              if (isMobile) {
+                // 窄屏下菜单在「更多」抽屉里，点完即收
+                onMobileMenuOpenChange(false)
               }
             }}
             style={{
@@ -349,6 +344,43 @@ export function Sidebar({
     </>
   )
 
+  if (isMobile) {
+    // 窄屏：Sider 退场，只保留 message 挂载点；完整菜单进「更多」抽屉，
+    // 高频入口走底部 TabBar（MobileTabBar）。
+    return (
+      <>
+        {contextHolder}
+        <Drawer
+          rootClassName="ss-mobile-menu-drawer"
+          placement="left"
+          width={280}
+          open={mobileMenuOpen}
+          onClose={() => onMobileMenuOpenChange(false)}
+          closable={false}
+          destroyOnHidden
+          styles={{
+            body: {
+              padding: 0,
+              display: "flex",
+              flexDirection: "column",
+              background: "var(--ss-sidebar-bg)",
+              overflow: "hidden",
+            },
+            content: { background: "var(--ss-sidebar-bg)" },
+          }}
+        >
+          {renderSidebarBody(false)}
+        </Drawer>
+        <MobileTabBar
+          activeMenu={activeMenu}
+          permission={permission}
+          onMenuChange={onMenuChange}
+          onMoreClick={() => onMobileMenuOpenChange(true)}
+        />
+      </>
+    )
+  }
+
   return (
     <Sider
       className="ss-sidebar"
@@ -366,29 +398,51 @@ export function Sidebar({
       theme="light"
     >
       {contextHolder}
-      {renderSidebarBody(collapsed, showFloatingPanel)}
-
-      {showFloatingPanel && (
-        <div
-          className="ss-sidebar-floating-panel"
-          style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: "200px",
-            backgroundColor: "var(--ss-sidebar-bg)",
-            backdropFilter: "blur(14px)",
-            WebkitBackdropFilter: "blur(14px)",
-            borderRight: "1px solid var(--ss-border-color)",
-            zIndex: 1200,
-            display: "flex",
-            flexDirection: "column",
-          }}
-        >
-          {renderSidebarBody(false)}
-        </div>
-      )}
+      {renderSidebarBody(collapsed)}
     </Sider>
+  )
+}
+
+interface MobileTabBarProps {
+  activeMenu: string
+  permission: "admin" | "points" | "view"
+  onMenuChange: (value: string) => void
+  onMoreClick: () => void
+}
+
+const TAB_ITEMS = [
+  { key: "home", icon: <HomeOutlined />, labelKey: "sidebar.home" },
+  { key: "score", icon: <HistoryOutlined />, labelKey: "sidebar.score" },
+  { key: "students", icon: <UserOutlined />, labelKey: "sidebar.students" },
+] as const
+
+/** 窄屏底部 TabBar：3 个课中高频项 +「更多」开完整菜单抽屉。 */
+function MobileTabBar({ activeMenu, permission, onMenuChange, onMoreClick }: MobileTabBarProps) {
+  const { t } = useTranslation()
+  return (
+    <nav className="ss-mobile-tabbar" aria-label={t("sidebar.more")}>
+      {TAB_ITEMS.map((item) => {
+        const active = activeMenu === item.key
+        const disabled = item.key === "students" && permission !== "admin"
+        return (
+          <button
+            key={item.key}
+            type="button"
+            className={`ss-mobile-tabbar-item${active ? " ss-mobile-tabbar-item-active" : ""}`}
+            disabled={disabled}
+            onClick={() => onMenuChange(item.key)}
+          >
+            <span className="ss-mobile-tabbar-icon">{item.icon}</span>
+            <span className="ss-mobile-tabbar-label">{t(item.labelKey)}</span>
+          </button>
+        )
+      })}
+      <button type="button" className="ss-mobile-tabbar-item" onClick={onMoreClick}>
+        <span className="ss-mobile-tabbar-icon">
+          <MenuOutlined />
+        </span>
+        <span className="ss-mobile-tabbar-label">{t("sidebar.more")}</span>
+      </button>
+    </nav>
   )
 }

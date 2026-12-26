@@ -962,12 +962,14 @@ export const OOBE: React.FC<oobeProps> = ({ visible, onComplete }) => {
           position: "relative",
           zIndex: 1,
           background: isDark ? "rgba(15, 25, 45, 0.55)" : "rgba(255, 255, 255, 0.65)",
-          backdropFilter: "blur(20px)",
+          // 窄屏关掉 backdrop-filter：与背景 canvas 的 blur 叠加在低端机掉帧
+          backdropFilter: isMobile ? undefined : "blur(20px)",
           borderRadius: 16,
           padding: isMobile ? 20 : 32,
           width: 480,
           maxWidth: isMobile ? "100vw" : "90vw",
-          maxHeight: isMobile ? "100vh" : "90vh",
+          // 100dvh：软键盘弹起时可视视口收缩，100vh 会把底部按钮盖住
+          maxHeight: isMobile ? "var(--ss-app-height, 100dvh)" : "90vh",
           boxShadow: isDark ? "0 8px 32px rgba(0, 0, 0, 0.3)" : "0 8px 32px rgba(0, 0, 0, 0.1)",
           border: isDark ? "1px solid rgba(255, 255, 255, 0.08)" : "1px solid rgba(0, 0, 0, 0.06)",
           fontFamily: "var(--ss-font-family)",

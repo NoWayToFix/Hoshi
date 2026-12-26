@@ -129,7 +129,7 @@ export const ThemeConfigEditor: React.FC<ThemeConfigEditorProps> = ({
     <div style={{ display: "flex", flexDirection: "column", gap: compact ? 12 : 16 }}>
       {showIdentity ? (
         <Row gutter={12}>
-          <Col span={16}>
+          <Col xs={24} sm={16}>
             <Typography.Text strong>{t("theme.name")}</Typography.Text>
             <Input
               style={{ marginTop: 6 }}
@@ -138,7 +138,7 @@ export const ThemeConfigEditor: React.FC<ThemeConfigEditorProps> = ({
               placeholder={t("theme.namePlaceholder")}
             />
           </Col>
-          <Col span={8}>
+          <Col xs={24} sm={8}>
             <Typography.Text strong>{t("theme.mode")}</Typography.Text>
             <div style={{ marginTop: 6 }}>
               <Segmented
@@ -181,6 +181,8 @@ export const ThemeConfigEditor: React.FC<ThemeConfigEditorProps> = ({
               key={c}
               type="button"
               onClick={() => commitPrimary(c)}
+              className="ss-swatch-btn"
+              aria-label={c}
               style={{
                 width: 18,
                 height: 18,
@@ -190,6 +192,7 @@ export const ThemeConfigEditor: React.FC<ThemeConfigEditorProps> = ({
                 background: c,
                 cursor: "pointer",
                 padding: 0,
+                position: "relative",
               }}
             />
           ))}
@@ -207,7 +210,7 @@ export const ThemeConfigEditor: React.FC<ThemeConfigEditorProps> = ({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 140px), 1fr))",
             gap: 10,
           }}
         >

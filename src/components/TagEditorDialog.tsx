@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react"
-import { Modal, Input, Button, Space, Tag, message } from "antd"
+import { Modal, Input, Button, Space, Tag, message, Popconfirm } from "antd"
 import { useTranslation } from "react-i18next"
 
 interface TagItem {
@@ -198,18 +198,19 @@ export const TagEditorDialog: React.FC<TagEditorDialogProps> = ({
             ) : (
               <Space wrap>
                 {availableTags.map((tag) => (
-                  <Tag
+                  // × 是永久删除（tagsDelete），点击必须过 Popconfirm 确认——之前直接删是数据安全问题
+                  <Popconfirm
                     key={tag.id}
-                    closable
-                    onClose={(e) => {
-                      e.preventDefault()
-                      handleDeleteTag(tag.id)
-                    }}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => handleToggleTag(tag.id)}
+                    title={t("tags.deleteTagConfirm", { name: tag.name })}
+                    onConfirm={() => handleDeleteTag(tag.id)}
+                    onCancel={(e) => e?.stopPropagation()}
+                    okText={t("common.delete")}
+                    cancelText={t("common.cancel")}
                   >
-                    {tag.name}
-                  </Tag>
+                    <Tag closable onClose={(e) => e.preventDefault()} style={{ cursor: "pointer" }} onClick={() => handleToggleTag(tag.id)}>
+                      {tag.name}
+                    </Tag>
+                  </Popconfirm>
                 ))}
               </Space>
             )}

@@ -12,11 +12,15 @@ import {
   Tag,
   Space,
   Popconfirm,
+  List,
+  Row,
+  Col,
 } from "antd"
 import type { ColumnsType } from "antd/es/table"
 import { useTranslation } from "react-i18next"
 import { UndoOutlined } from "@ant-design/icons"
 import { match } from "pinyin-pro"
+import { useResponsiveContext } from "../contexts/ResponsiveContext"
 
 const normalizeSearch = (input: unknown) =>
   String(input ?? "")
@@ -81,6 +85,7 @@ interface scoreEvent {
 
 export const ScoreManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   const { t } = useTranslation()
+  const { isMobile } = useResponsiveContext()
   const [students, setStudents] = useState<student[]>([])
   const [reasons, setReasons] = useState<reason[]>([])
   const [events, setEvents] = useState<scoreEvent[]>([])
@@ -230,6 +235,18 @@ export const ScoreManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
     }
   }
 
+  const renderDeltaTag = (delta: number) => (
+    <Tag color={delta > 0 ? "success" : "error"}>{delta > 0 ? `+${delta}` : delta}</Tag>
+  )
+
+  const undoButton = (row: scoreEvent) => (
+    <Popconfirm title={t("score.undoConfirm")} onConfirm={() => handleUndo(row.uuid)}>
+      <Button type="link" danger disabled={!canEdit} icon={<UndoOutlined />}>
+        {t("score.undo")}
+      </Button>
+    </Popconfirm>
+  )
+
   const columns: ColumnsType<scoreEvent> = [
     { title: t("score.student"), dataIndex: "student_name", key: "student_name", width: 100 },
     {
@@ -237,9 +254,7 @@ export const ScoreManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       dataIndex: "delta",
       key: "delta",
       width: 80,
-      render: (delta: number) => (
-        <Tag color={delta > 0 ? "success" : "error"}>{delta > 0 ? `+${delta}` : delta}</Tag>
-      ),
+      render: renderDeltaTag,
     },
     {
       title: t("score.reason"),
@@ -258,111 +273,119 @@ export const ScoreManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       title: t("common.operation"),
       key: "operation",
       width: 80,
-      render: (_, row) => (
-        <Popconfirm title={t("score.undoConfirm")} onConfirm={() => handleUndo(row.uuid)}>
-          <Button type="link" danger disabled={!canEdit} icon={<UndoOutlined />}>
-            {t("score.undo")}
-          </Button>
-        </Popconfirm>
-      ),
+      render: (_, row) => undoButton(row),
     },
   ]
 
   return (
-    <div style={{ padding: "24px" }}>
+    <div style={{ padding: isMobile ? "12px" : "24px" }}>
       {contextHolder}
       <h2 style={{ marginBottom: "24px", color: "var(--ss-text-main)" }}>{t("score.title")}</h2>
 
       <Card style={{ marginBottom: "24px", backgroundColor: "var(--ss-card-bg)" }}>
         <Form form={form} layout="vertical" initialValues={{ type: "add" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
-            <Form.Item label={t("score.student")} name="student_name">
-              <Space direction="vertical" size={8} style={{ width: "100%" }}>
-                <Select
-                  mode="multiple"
-                  showSearch
-                  placeholder={t("score.pleaseSelectStudent")}
-                  filterOption={(input, option) => matchStudentName(getOptionLabel(option), input)}
-                  options={students.map((s) => ({ label: s.name, value: s.name }))}
-                />
-                <Space size={8} wrap>
-                  <Button
-                    size="small"
-                    onClick={handleSelectAllStudents}
-                    disabled={students.length === 0 || !canEdit}
-                  >
-                    {t("score.selectAllStudents")}
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={handleClearSelectedStudents}
-                    disabled={
-                      !selectedStudentNames || selectedStudentNames.length === 0 || !canEdit
+          <Row gutter={[16, 0]}>
+            <Col xs={24} md={12}>
+              <Form.Item label={t("score.student")} name="student_name">
+                <Space direction="vertical" size={8} style={{ width: "100%" }}>
+                  <Select
+                    mode="multiple"
+                    showSearch
+                    placeholder={t("score.pleaseSelectStudent")}
+                    filterOption={(input, option) =>
+                      matchStudentName(getOptionLabel(option), input)
                     }
-                  >
-                    {t("score.clearSelectedStudents")}
-                  </Button>
-                  <span style={{ color: "var(--ss-text-secondary)", fontSize: 12 }}>
-                    {t("score.selectedCount", {
-                      selected: selectedStudentNames?.length ?? 0,
-                      total: students.length,
-                    })}
-                  </span>
+                    options={students.map((s) => ({ label: s.name, value: s.name }))}
+                  />
+                  <Space size={8} wrap>
+                    <Button
+                      size="small"
+                      onClick={handleSelectAllStudents}
+                      disabled={students.length === 0 || !canEdit}
+                    >
+                      {t("score.selectAllStudents")}
+                    </Button>
+                    <Button
+                      size="small"
+                      onClick={handleClearSelectedStudents}
+                      disabled={
+                        !selectedStudentNames || selectedStudentNames.length === 0 || !canEdit
+                      }
+                    >
+                      {t("score.clearSelectedStudents")}
+                    </Button>
+                    <span style={{ color: "var(--ss-text-secondary)", fontSize: 12 }}>
+                      {t("score.selectedCount", {
+                        selected: selectedStudentNames?.length ?? 0,
+                        total: students.length,
+                      })}
+                    </span>
+                  </Space>
                 </Space>
-              </Space>
-            </Form.Item>
+              </Form.Item>
+            </Col>
 
-            <Form.Item label={t("score.points")}>
-              <Space>
-                <Form.Item name="type" noStyle>
-                  <Radio.Group optionType="button" buttonStyle="solid">
-                    <Radio.Button value="add">{t("score.addPoints")}</Radio.Button>
-                    <Radio.Button value="subtract">{t("score.deductPoints")}</Radio.Button>
-                  </Radio.Group>
-                </Form.Item>
-                <Form.Item name="delta" noStyle>
-                  <InputNumber min={1} placeholder={t("score.points")} style={{ width: "120px" }} />
-                </Form.Item>
-              </Space>
-            </Form.Item>
+            <Col xs={24} md={12}>
+              <Form.Item label={t("score.points")}>
+                <Space wrap>
+                  <Form.Item name="type" noStyle>
+                    <Radio.Group optionType="button" buttonStyle="solid">
+                      <Radio.Button value="add">{t("score.addPoints")}</Radio.Button>
+                      <Radio.Button value="subtract">{t("score.deductPoints")}</Radio.Button>
+                    </Radio.Group>
+                  </Form.Item>
+                  <Form.Item name="delta" noStyle>
+                    <InputNumber
+                      min={1}
+                      placeholder={t("score.points")}
+                      style={{ width: "120px" }}
+                    />
+                  </Form.Item>
+                </Space>
+              </Form.Item>
+            </Col>
 
-            <Form.Item label={t("score.quickReason")} name="reason_id">
-              <Select
-                placeholder={t("score.selectReason")}
-                onChange={(v) => {
-                  const id = Number(v)
-                  if (!Number.isFinite(id)) return
-                  const reason = reasons.find((r) => r.id === id)
-                  if (!reason) return
+            <Col xs={24} md={12}>
+              <Form.Item label={t("score.quickReason")} name="reason_id">
+                <Select
+                  placeholder={t("score.selectReason")}
+                  onChange={(v) => {
+                    const id = Number(v)
+                    if (!Number.isFinite(id)) return
+                    const reason = reasons.find((r) => r.id === id)
+                    if (!reason) return
 
-                  const currentDelta = Number(form.getFieldValue("delta"))
-                  const hasCurrentDelta = Number.isFinite(currentDelta) && currentDelta > 0
+                    const currentDelta = Number(form.getFieldValue("delta"))
+                    const hasCurrentDelta = Number.isFinite(currentDelta) && currentDelta > 0
 
-                  if (hasCurrentDelta) {
+                    if (hasCurrentDelta) {
+                      form.setFieldsValue({
+                        reason_content: reason.content,
+                        type: reason.delta > 0 ? "add" : "subtract",
+                      })
+                      return
+                    }
+
                     form.setFieldsValue({
                       reason_content: reason.content,
+                      delta: Math.abs(reason.delta),
                       type: reason.delta > 0 ? "add" : "subtract",
                     })
-                    return
-                  }
+                  }}
+                  options={reasons.map((r) => ({
+                    label: `${r.content} (${r.delta > 0 ? `+${r.delta}` : r.delta})`,
+                    value: r.id,
+                  }))}
+                />
+              </Form.Item>
+            </Col>
 
-                  form.setFieldsValue({
-                    reason_content: reason.content,
-                    delta: Math.abs(reason.delta),
-                    type: reason.delta > 0 ? "add" : "subtract",
-                  })
-                }}
-                options={reasons.map((r) => ({
-                  label: `${r.content} (${r.delta > 0 ? `+${r.delta}` : r.delta})`,
-                  value: r.id,
-                }))}
-              />
-            </Form.Item>
-
-            <Form.Item label={t("score.reasonContent")} name="reason_content">
-              <Input placeholder={t("score.reasonPlaceholder")} />
-            </Form.Item>
-          </div>
+            <Col xs={24} md={12}>
+              <Form.Item label={t("score.reasonContent")} name="reason_content">
+                <Input placeholder={t("score.reasonPlaceholder")} />
+              </Form.Item>
+            </Col>
+          </Row>
 
           <div style={{ marginTop: "24px", display: "flex", justifyContent: "center" }}>
             <Button
@@ -371,7 +394,7 @@ export const ScoreManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
               disabled={!canEdit}
               onClick={handleSubmit}
               loading={submitLoading}
-              style={{ width: "200px" }}
+              style={isMobile ? { width: "100%" } : { width: "200px" }}
             >
               {t("score.submit")}
             </Button>
@@ -381,15 +404,43 @@ export const ScoreManager: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
 
       <Card style={{ backgroundColor: "var(--ss-card-bg)" }}>
         <div style={{ fontWeight: 600, marginBottom: 16 }}>{t("score.recentRecords")}</div>
-        <Table
-          dataSource={events}
-          columns={columns}
-          rowKey="uuid"
-          loading={loading}
-          size="small"
-          pagination={{ pageSize: 5, total: events.length, defaultCurrent: 1 }}
-          style={{ color: "var(--ss-text-main)" }}
-        />
+        {isMobile ? (
+          <List
+            dataSource={events}
+            rowKey="uuid"
+            loading={loading}
+            pagination={{ pageSize: 5 }}
+            renderItem={(row) => (
+              <List.Item style={{ paddingInline: 0 }} actions={canEdit ? [undoButton(row)] : []}>
+                <List.Item.Meta
+                  title={
+                    <Space size={8}>
+                      <span>{row.student_name}</span>
+                      {renderDeltaTag(row.delta)}
+                    </Space>
+                  }
+                  description={
+                    <div style={{ fontSize: 12, color: "var(--ss-text-secondary)" }}>
+                      <div>{row.reason_content}</div>
+                      <div>{new Date(row.event_time).toLocaleString()}</div>
+                    </div>
+                  }
+                />
+              </List.Item>
+            )}
+          />
+        ) : (
+          <Table
+            dataSource={events}
+            columns={columns}
+            rowKey="uuid"
+            loading={loading}
+            size="small"
+            pagination={{ pageSize: 5, total: events.length, defaultCurrent: 1 }}
+            scroll={{ x: "max-content" }}
+            style={{ color: "var(--ss-text-main)" }}
+          />
+        )}
       </Card>
     </div>
   )

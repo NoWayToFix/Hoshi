@@ -10,8 +10,10 @@ export const leaderboardPlugin = definePlugin({
   meta: {
     id: "plugin-leaderboard",
     name: "积分排行榜",
+    nameKey: "plugins.items.leaderboard.name",
     version: "1.0.0",
     description: "提供日、周、月等多时间跨度的积分排名、统计对比及 Excel 导出功能。",
+    descriptionKey: "plugins.items.leaderboard.description",
     category: "analytics",
     icon: <TrophyOutlined />,
     defaultEnabled: true,

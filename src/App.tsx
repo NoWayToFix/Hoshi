@@ -2,10 +2,12 @@ import { Layout, Modal, Input, message, ConfigProvider, theme as antTheme } from
 import { useEffect, useMemo, useRef, useState } from "react"
 import { HashRouter, useLocation, useNavigate, Routes, Route } from "react-router-dom"
 import { useTranslation } from "react-i18next"
+import { onBackButtonPress } from "@tauri-apps/api/app"
 import { Sidebar } from "./components/Sidebar"
 import { ContentArea } from "./components/ContentArea"
 import { OOBE } from "./components/OOBE/OOBE"
 import { ThemeProvider, useTheme } from "./contexts/ThemeContext"
+import { ResponsiveProvider, useResponsiveContext } from "./contexts/ResponsiveContext"
 
 function MainContent(): React.JSX.Element {
   const { t } = useTranslation()
@@ -13,7 +15,14 @@ function MainContent(): React.JSX.Element {
   const location = useLocation()
   const { currentTheme } = useTheme()
   const [messageApi, contextHolder] = message.useMessage()
-  const { isIosDevice, isAndroidDevice, defaultPortraitMode } = useMemo(getMobileDeviceInfo, [])
+  const { isIosDevice, isIosPhone, isAndroidDevice } = useMemo(getMobileDeviceInfo, [])
+  const {
+    isPortraitMode,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    mobileMenuOpen,
+    setMobileMenuOpen,
+  } = useResponsiveContext()
 
   useEffect(() => {
     const api = (window as any).api
@@ -52,9 +61,6 @@ function MainContent(): React.JSX.Element {
   const [authVisible, setAuthVisible] = useState(false)
   const [authPassword, setAuthPassword] = useState("")
   const [authLoading, setAuthLoading] = useState(false)
-  const [isPortraitMode] = useState(defaultPortraitMode)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(defaultPortraitMode)
-  const [floatingSidebarExpanded, setFloatingSidebarExpanded] = useState(false)
   const [syncConflictVisible, setSyncConflictVisible] = useState(false)
   const [syncConflicts, setSyncConflicts] = useState<
     Array<{ table: string; key: string; local_summary: string; remote_summary: string }>
@@ -63,6 +69,45 @@ function MainContent(): React.JSX.Element {
   const syncCheckingRef = useRef(false)
   const syncApplyLoadingRef = useRef(false)
   const lastLocalMutationAtRef = useRef(0)
+
+  // Android 物理返回键：先关最上层浮层（Mobile Drawer → antd Modal/Drawer），
+  // 无浮层时回退浏览器历史；栈底保持应用存活（保守策略，不退出进程）。
+  useEffect(() => {
+    if (!isAndroidDevice) return
+    let listener: { unregister: () => Promise<void> } | null = null
+    let disposed = false
+
+    onBackButtonPress(() => {
+      const mobileDrawer = document.querySelector<HTMLElement>(".ss-mobile-menu-drawer")
+      if (mobileDrawer && mobileDrawer.getAttribute("aria-hidden") !== "true") {
+        setMobileMenuOpen(false)
+        return
+      }
+      const openOverlay = document.querySelector<HTMLElement>(
+        ".ant-modal-wrap:not([style*='display: none']), .ant-drawer:not([style*='display: none'])"
+      )
+      if (openOverlay) {
+        openOverlay.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+        return
+      }
+      if (window.history.state?.idx > 0) {
+        window.history.back()
+      }
+    })
+      .then((handle) => {
+        if (disposed) {
+          handle.unregister().catch(() => void 0)
+          return
+        }
+        listener = handle
+      })
+      .catch(() => void 0)
+
+    return () => {
+      disposed = true
+      if (listener) listener.unregister().catch(() => void 0)
+    }
+  }, [isAndroidDevice, setMobileMenuOpen])
 
   const activeMenu = useMemo(() => {
     const p = location.pathname
@@ -99,7 +144,9 @@ function MainContent(): React.JSX.Element {
 
   useEffect(() => {
     const api = (window as any).api
-    if (!api || !isIosDevice) return
+    // 全屏 hack 仅限 iPhone：iPad 上 windowSetResizable(false) + 超大 resize
+    // 会禁掉 Split View / Stage Manager，iPad 走响应式布局即可。
+    if (!api || !isIosPhone) return
 
     const fitIosWindow = async () => {
       try {
@@ -130,7 +177,7 @@ function MainContent(): React.JSX.Element {
     return () => {
       window.clearTimeout(timer)
     }
-  }, [isIosDevice])
+  }, [isIosPhone])
 
   useEffect(() => {
     const api = (window as any).api
@@ -172,16 +219,19 @@ function MainContent(): React.JSX.Element {
       if (res?.success && res?.data?.success) {
         messageApi.success(
           res.data.message ||
-            `同步完成（同步 ${res.data.synced_records} 条，解决冲突 ${res.data.resolved_conflicts} 条）`
+            t("sidebar.syncCompleted", {
+              synced: res.data.synced_records,
+              resolved: res.data.resolved_conflicts,
+            })
         )
         window.dispatchEvent(
           new CustomEvent("ss:data-updated", { detail: { category: "all", source: "sync" } })
         )
       } else {
-        messageApi.error(res?.data?.message || res?.message || "同步失败")
+        messageApi.error(res?.data?.message || res?.message || t("sidebar.syncFailed"))
       }
     } catch (error: any) {
-      messageApi.error(error?.message || "同步失败")
+      messageApi.error(error?.message || t("sidebar.syncFailed"))
     } finally {
       setSyncApplyLoading(false)
       syncApplyLoadingRef.current = false
@@ -302,8 +352,9 @@ function MainContent(): React.JSX.Element {
   }
 
   const toggleSidebar = () => {
-    if (isPortraitMode && sidebarCollapsed) {
-      setFloatingSidebarExpanded((prev) => !prev)
+    if (isPortraitMode) {
+      // 窄屏：Sider 不渲染，折叠按钮改为开/关「更多」抽屉
+      setMobileMenuOpen(!mobileMenuOpen)
       return
     }
     setSidebarCollapsed((prev) => !prev)
@@ -332,20 +383,16 @@ function MainContent(): React.JSX.Element {
           permission={permission}
           onMenuChange={onMenuChange}
           collapsed={sidebarCollapsed}
-          floatingExpand={isPortraitMode}
-          floatingExpanded={floatingSidebarExpanded}
-          onFloatingExpandedChange={setFloatingSidebarExpanded}
+          mobileMenuOpen={mobileMenuOpen}
+          onMobileMenuOpenChange={setMobileMenuOpen}
         />
         <ContentArea
           permission={permission}
           hasAnyPassword={hasAnyPassword}
           onAuthClick={() => setAuthVisible(true)}
           onLogout={logout}
-          showWindowControls={!isIosDevice && !isAndroidDevice}
-          isPortraitMode={isPortraitMode}
+          showWindowControls={!isIosDevice && !isAndroidDevice && !isPortraitMode}
           sidebarCollapsed={sidebarCollapsed}
-          floatingExpand={isPortraitMode}
-          floatingExpanded={floatingSidebarExpanded}
           onToggleSidebar={toggleSidebar}
         />
 
@@ -374,7 +421,7 @@ function MainContent(): React.JSX.Element {
         </Modal>
 
         <Modal
-          title="检测到本地与远程数据冲突"
+          title={t("sidebar.syncConflictTitle")}
           open={syncConflictVisible}
           onCancel={() => {
             if (syncApplyLoading) return
@@ -388,7 +435,7 @@ function MainContent(): React.JSX.Element {
           <div
             style={{ marginBottom: "10px", color: "var(--ss-text-secondary)", fontSize: "12px" }}
           >
-            自动同步发现冲突，请选择冲突时优先保留哪一侧的数据。
+            {t("sidebar.syncConflictHint")}
           </div>
           <div
             style={{
@@ -406,11 +453,17 @@ function MainContent(): React.JSX.Element {
                 <div>
                   <b>{item.table}</b> / <b>{item.key}</b>
                 </div>
-                <div>本地：{item.local_summary}</div>
-                <div>远程：{item.remote_summary}</div>
+                <div>
+                  {t("sidebar.syncConflictLocal")}
+                  {item.local_summary}
+                </div>
+                <div>
+                  {t("sidebar.syncConflictRemote")}
+                  {item.remote_summary}
+                </div>
               </div>
             ))}
-            {syncConflicts.length > 30 && <div>仅显示前 30 条冲突...</div>}
+            {syncConflicts.length > 30 && <div>{t("sidebar.syncConflictTruncated")}</div>}
           </div>
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
             <button
@@ -418,14 +471,14 @@ function MainContent(): React.JSX.Element {
               disabled={syncApplyLoading}
               onClick={() => applySyncStrategy("keep_remote")}
             >
-              保留远程
+              {t("sidebar.syncConflictKeepRemote")}
             </button>
             <button
               style={{ padding: "6px 10px", cursor: syncApplyLoading ? "not-allowed" : "pointer" }}
               disabled={syncApplyLoading}
               onClick={() => applySyncStrategy("keep_local")}
             >
-              保留本地
+              {t("sidebar.syncConflictKeepLocal")}
             </button>
           </div>
         </Modal>
@@ -450,7 +503,7 @@ function MainContent(): React.JSX.Element {
                 pointerEvents: "none",
               }}
             >
-              开发中画面,不代表最终品质
+              {t("sidebar.devBanner")}
             </p>
             <p
               style={{
@@ -515,25 +568,27 @@ function getIosDeviceInfo(): { isIosDevice: boolean; isIosPhone: boolean } {
 
 function getMobileDeviceInfo(): {
   isIosDevice: boolean
+  isIosPhone: boolean
   isAndroidDevice: boolean
-  defaultPortraitMode: boolean
 } {
   const { isIosDevice, isIosPhone } = getIosDeviceInfo()
   const isAndroidDevice = navigator.userAgent.toLowerCase().includes("android")
   return {
     isIosDevice,
+    isIosPhone,
     isAndroidDevice,
-    defaultPortraitMode: isIosPhone || isAndroidDevice,
   }
 }
 function App(): React.JSX.Element {
   return (
     <ThemeProvider>
-      <HashRouter>
-        <Routes>
-          <Route path="/*" element={<MainContent />} />
-        </Routes>
-      </HashRouter>
+      <ResponsiveProvider>
+        <HashRouter>
+          <Routes>
+            <Route path="/*" element={<MainContent />} />
+          </Routes>
+        </HashRouter>
+      </ResponsiveProvider>
     </ThemeProvider>
   )
 }

@@ -1,24 +1,38 @@
 import React from "react"
 import { Card, Switch, Tag, Typography, Space, Row, Col, Empty, Badge } from "antd"
 import { AppstoreOutlined, BlockOutlined } from "@ant-design/icons"
+import { useTranslation } from "react-i18next"
 import { usePlugins } from "../../plugin"
 import { PluginCategory } from "../../plugin/types"
 
 const { Title, Paragraph, Text } = Typography
 
-const categoryLabels: Record<PluginCategory, { label: string; color: string }> = {
-  analytics: { label: "统计与排行", color: "blue" },
-  history: { label: "归档与结算", color: "purple" },
-  display: { label: "大屏与展示", color: "cyan" },
-  automation: { label: "自动化规则", color: "orange" },
-  reward: { label: "激励与奖品", color: "gold" },
-  tagging: { label: "标签与分组", color: "green" },
-  appearance: { label: "外观与主题", color: "magenta" },
-  input: { label: "输入辅助", color: "geekblue" },
-  extension: { label: "通用扩展", color: "default" },
+const categoryLabelKeys: Record<PluginCategory, string> = {
+  analytics: "plugins.categories.analytics",
+  history: "plugins.categories.history",
+  display: "plugins.categories.display",
+  automation: "plugins.categories.automation",
+  reward: "plugins.categories.reward",
+  tagging: "plugins.categories.tagging",
+  appearance: "plugins.categories.appearance",
+  input: "plugins.categories.input",
+  extension: "plugins.categories.extension",
+}
+
+const categoryColors: Record<PluginCategory, string> = {
+  analytics: "blue",
+  history: "purple",
+  display: "cyan",
+  automation: "orange",
+  reward: "gold",
+  tagging: "green",
+  appearance: "magenta",
+  input: "geekblue",
+  extension: "default",
 }
 
 export const PluginManagerView: React.FC = () => {
+  const { t } = useTranslation()
   const { plugins, togglePlugin } = usePlugins()
 
   const handleToggle = async (id: string) => {
@@ -32,20 +46,22 @@ export const PluginManagerView: React.FC = () => {
           level={3}
           style={{ marginBottom: "8px", display: "flex", alignItems: "center", gap: "8px" }}
         >
-          <BlockOutlined /> 功能模块与插件管理
+          <BlockOutlined /> {t("plugins.title")}
         </Title>
         <Paragraph type="secondary" style={{ margin: 0 }}>
-          Hoshi
-          采用模块化微内核架构，除核心积分体系外，所有附加功能均作为独立插件运行。您可以随时拆卸或按需启用对应模块。
+          {t("plugins.subtitle")}
         </Paragraph>
       </div>
 
       {plugins.length === 0 ? (
-        <Empty description="暂无可用插件" />
+        <Empty description={t("plugins.empty")} />
       ) : (
         <Row gutter={[16, 16]}>
           {plugins.map(({ meta, enabled, status, error }) => {
-            const cat = categoryLabels[meta.category] || { label: meta.category, color: "default" }
+            const catLabel = categoryLabelKeys[meta.category]
+              ? t(categoryLabelKeys[meta.category])
+              : meta.category
+            const catColor = categoryColors[meta.category] || "default"
             return (
               <Col xs={24} sm={12} lg={8} key={meta.id}>
                 <Card
@@ -99,11 +115,11 @@ export const PluginManagerView: React.FC = () => {
                         </div>
                         <div>
                           <Text strong style={{ fontSize: "16px", display: "block" }}>
-                            {meta.name}
+                            {meta.nameKey ? t(meta.nameKey, meta.name) : meta.name}
                           </Text>
                           <Space size={4} style={{ marginTop: "2px" }}>
-                            <Tag color={cat.color} style={{ margin: 0, fontSize: "11px" }}>
-                              {cat.label}
+                            <Tag color={catColor} style={{ margin: 0, fontSize: "11px" }}>
+                              {catLabel}
                             </Tag>
                             <Text type="secondary" style={{ fontSize: "11px" }}>
                               v{meta.version}
@@ -115,8 +131,8 @@ export const PluginManagerView: React.FC = () => {
                       <Switch
                         checked={enabled}
                         onChange={() => handleToggle(meta.id)}
-                        checkedChildren="已启用"
-                        unCheckedChildren="已卸载"
+                        checkedChildren={t("plugins.enabled")}
+                        unCheckedChildren={t("plugins.disabled")}
                       />
                     </div>
 
@@ -129,7 +145,9 @@ export const PluginManagerView: React.FC = () => {
                         minHeight: "40px",
                       }}
                     >
-                      {meta.description}
+                      {meta.descriptionKey
+                        ? t(meta.descriptionKey, meta.description)
+                        : meta.description}
                     </Paragraph>
                   </div>
 
@@ -147,15 +165,24 @@ export const PluginManagerView: React.FC = () => {
                       ID: <code>{meta.id}</code>
                     </Text>
                     {!enabled ? (
-                      <Badge status="default" text="已停用" />
+                      <Badge status="default" text={t("plugins.statusDisabled")} />
                     ) : status === "failed" ? (
-                      <Badge status="error" text={error ? `异常: ${error}` : "启动失败"} />
+                      <Badge
+                        status="error"
+                        text={
+                          error ? t("plugins.statusError", { error }) : t("plugins.statusFailed")
+                        }
+                      />
                     ) : status === "pending" ? (
-                      <Badge status="warning" text="等待依赖服务" />
+                      <Badge status="warning" text={t("plugins.statusPending")} />
                     ) : (
                       <Badge
                         status={status === "active" ? "success" : "processing"}
-                        text={status === "active" ? "运行中" : "就绪"}
+                        text={
+                          status === "active"
+                            ? t("plugins.statusRunning")
+                            : t("plugins.statusReady")
+                        }
                       />
                     )}
                   </div>

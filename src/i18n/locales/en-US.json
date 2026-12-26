@@ -136,7 +136,51 @@
     "languageHint": "Select interface display language",
     "theme": "Theme",
     "themeEditor": {
-      "open": "Advanced Theme Editor"
+      "open": "Advanced Theme Editor",
+      "title": "Edit Theme",
+      "saveTheme": "Save Theme",
+      "resetDefault": "Reset to Default",
+      "cancel": "Cancel",
+      "basicInfo": "Basic Info",
+      "themeName": "Theme Name",
+      "themeNamePlaceholder": "Enter theme name",
+      "colorMode": "Color Mode",
+      "lightModeOption": "Light",
+      "darkModeOption": "Dark",
+      "themeId": "Theme ID (unique identifier)",
+      "themeIdHelp": "Use English, e.g. my-theme",
+      "themeIdPlaceholder": "Enter theme ID",
+      "brandSection": "Brand Color",
+      "brandColor": "Primary Brand Color",
+      "brandColorHelp": "Color scale is derived automatically",
+      "customSection": "Interface Colors (Custom)",
+      "bgColorPlaceholder": "e.g. #ffffff or linear-gradient(...)",
+      "tokenSection": "Ant Design Token (CSS-in-JS)",
+      "borderRadius": "Border Radius",
+      "fontSize": "Base Font Size",
+      "colorBgContainer": "Container Background",
+      "colorBgContainerPlaceholder": "Leave empty for default, e.g. #ffffff or #1f1f1f",
+      "wallpaperSection": "Custom Background (Wallpaper)",
+      "cssSection": "Custom CSS Injection",
+      "cssLabel": "CSS stylesheet (can override --ant-* and --ss-* variables and any selectors; applies instantly)",
+      "groups": {
+        "background": "Background Colors",
+        "text": "Text Colors",
+        "border": "Borders & Dividers",
+        "interaction": "Interaction States"
+      },
+      "items": {
+        "--ss-bg-color": "App Background",
+        "--ss-card-bg": "Card Background",
+        "--ss-header-bg": "Header Background",
+        "--ss-sidebar-bg": "Sidebar Background",
+        "--ss-text-main": "Primary Text",
+        "--ss-text-secondary": "Secondary Text",
+        "--ss-sidebar-active-text": "Sidebar Active Text",
+        "--ss-border-color": "General Border",
+        "--ss-item-hover": "List Hover",
+        "--ss-sidebar-active-bg": "Sidebar Active Background"
+      }
     },
     "password": "Set Password",
     "themeMode": "Mode",
@@ -272,6 +316,7 @@
       "importHint": "Import will overwrite existing students/reasons/records/settings (security settings excluded).",
       "logs": "Logs",
       "logLevel": "Log Level",
+      "logLevelUpdateFailed": "Update failed",
       "logOperation": "Log Operation",
       "viewLogs": "View Logs",
       "exportLogs": "Export Logs",
@@ -360,6 +405,7 @@
     "home": "Home",
     "students": "Students",
     "score": "Score",
+    "more": "More",
     "boards": "Boards",
     "leaderboard": "Leaderboard",
     "settlements": "Settlements",
@@ -376,7 +422,16 @@
     "syncFailed": "Sync failed",
     "getDbStatusFailed": "Failed to get database status",
     "notRemoteMode": "Not in remote database mode, please restart application",
-    "dbNotConnected": "Database not connected"
+    "dbNotConnected": "Database not connected",
+    "syncConflictTitle": "Local/Remote Data Conflict Detected",
+    "syncConflictHint": "Auto-sync found conflicts. Choose which side's data to keep.",
+    "syncConflictLocal": "Local: ",
+    "syncConflictRemote": "Remote: ",
+    "syncConflictTruncated": "Showing first 30 conflicts...",
+    "syncConflictKeepRemote": "Keep Remote",
+    "syncConflictKeepLocal": "Keep Local",
+    "syncCompleted": "Sync completed ({{synced}} synced, {{resolved}} conflicts resolved)",
+    "devBanner": "Development build, not final quality"
   },
   "auth": {
     "unlock": "Unlock Permission",
@@ -625,6 +680,10 @@
     "change": "Change",
     "reason": "Reason",
     "time": "Time",
+    "historyTitle": "Score History",
+    "prevScore": "Previous",
+    "currScore": "Current",
+    "noRecords": "No records",
     "undoConfirm": "Confirm undo this record? Student points will be rolled back.",
     "undo": "Undo",
     "undoSuccess": "Operation undone",
@@ -945,13 +1004,73 @@
     "nameTooLong": "Tag name cannot exceed 30 characters",
     "addFailed": "Failed to add tag",
     "deleteSuccess": "Tag deleted successfully",
-    "deleteFailed": "Failed to delete tag"
+    "deleteFailed": "Failed to delete tag",
+    "deleteTagConfirm": "Delete tag \"{{name}}\"? It will be removed from all students."
   },
   "recovery": {
     "title": "Hoshi Recovery String",
     "saved": "I have saved",
     "export": "Export Text File",
+    "fileContent": "Hoshi Recovery String: {{code}}\n",
     "exportHint": "It is recommended to export and store offline. If lost, it cannot be recovered.",
     "hint": "Recommended to save offline after export, cannot be recovered if lost."
+  },
+  "plugins": {
+    "title": "Modules & Plugin Management",
+    "subtitle": "Hoshi uses a modular microkernel architecture. Beyond the core points system, all additional features run as independent plugins that you can enable or disable at any time.",
+    "empty": "No plugins available",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "statusDisabled": "Disabled",
+    "statusFailed": "Failed to start",
+    "statusError": "Error: {{error}}",
+    "statusPending": "Waiting for services",
+    "statusRunning": "Running",
+    "statusReady": "Ready",
+    "categories": {
+      "analytics": "Analytics",
+      "history": "History",
+      "display": "Display",
+      "automation": "Automation",
+      "reward": "Rewards",
+      "tagging": "Tagging",
+      "appearance": "Appearance",
+      "input": "Input",
+      "extension": "Extension"
+    },
+    "items": {
+      "board": {
+        "name": "Class Board",
+        "description": "Real-time points board for classroom displays and projectors, with grouped views and fullscreen immersive mode."
+      },
+      "leaderboard": {
+        "name": "Leaderboard",
+        "description": "Daily/weekly/monthly points rankings, comparisons, and Excel export."
+      },
+      "autoScore": {
+        "name": "Auto Score",
+        "description": "Event-driven and timer-based automated scoring engine with visual rule editing and condition matching."
+      },
+      "reward": {
+        "name": "Reward Store",
+        "description": "Exchange accumulated points for physical or virtual rewards, with tiered pricing, redemption history, and stock settings."
+      },
+      "settlement": {
+        "name": "Settlement",
+        "description": "Periodic settlement, student points reset, and archived history/leaderboard browsing."
+      },
+      "studentTags": {
+        "name": "Student Tags",
+        "description": "Multi-dimensional tag classification and interest/role grouping with batch tagging and tag filtering views."
+      },
+      "themeCustomizer": {
+        "name": "Theme Studio",
+        "description": "Advanced color palette, fine-tuned light/dark mode, custom CSS, and personalized visual backgrounds."
+      },
+      "virtualKeyboard": {
+        "name": "Touch Keyboard",
+        "description": "Virtual pinyin keyboard for large touchscreens, with T9 and QWERTY layouts for quick student search."
+      }
+    }
   }
 }

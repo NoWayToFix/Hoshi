@@ -11,6 +11,7 @@ import {
   message,
   InputNumber,
   Divider,
+  Tooltip,
 } from "antd"
 import { SearchOutlined, DeleteOutlined, UndoOutlined } from "@ant-design/icons"
 import { useTranslation } from "react-i18next"
@@ -18,6 +19,7 @@ import { match, pinyin } from "pinyin-pro"
 import { Slot, useSlotAvailable, usePlugins } from "../core/plugin"
 import { getAvatarFromExtraJson } from "../utils/studentAvatar"
 import { useResponsive } from "../hooks/useResponsive"
+import { useResponsiveContext } from "../contexts/ResponsiveContext"
 
 interface student {
   id: number
@@ -90,14 +92,21 @@ const T9_KEY_MAP: Record<string, string> = {
 
 interface HomeProps {
   canEdit: boolean
-  isPortraitMode?: boolean
 }
 
-export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) => {
+export const Home: React.FC<HomeProps> = ({ canEdit }) => {
   const { t } = useTranslation()
+  const { isPortraitMode } = useResponsiveContext()
   const breakpoint = useResponsive()
   const isMobile = breakpoint === "xs" || breakpoint === "sm"
   const isTablet = breakpoint === "md"
+  // 手机判定：移动 UA + 窄视口。手机上走系统键盘（Input 正常聚焦），
+  // 插件软键盘只服务触屏一体机/平板（有系统键盘环境但输入不便）。
+  const isPhoneDevice = useMemo(() => {
+    const ua = navigator.userAgent.toLowerCase()
+    const isMobileUa = /iphone|ipad|ipod|android|mobile/.test(ua)
+    return isMobileUa && isMobile
+  }, [isMobile])
   // 软键盘面板与奖品兑换入口由插件提供，拆卸后自动隐藏
   const keyboardAvailable = useSlotAvailable("home:search-keyboard")
   const { isPluginEnabled } = usePlugins()
@@ -832,6 +841,8 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
         }}
         onTouchEnd={cancelLongPress}
         onTouchCancel={cancelLongPress}
+        // 滚动是移动端最高频手势：手指一动就取消长按，避免滚动中途弹出快捷层
+        onTouchMove={cancelLongPress}
         onContextMenu={(e) => {
           if (batchMode) return
           e.preventDefault()
@@ -1050,6 +1061,7 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
         }}
         onTouchEnd={cancelLongPress}
         onTouchCancel={cancelLongPress}
+        onTouchMove={cancelLongPress}
         onContextMenu={(e) => {
           if (batchMode) return
           e.preventDefault()
@@ -1217,6 +1229,7 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
         }}
         onTouchEnd={cancelLongPress}
         onTouchCancel={cancelLongPress}
+        onTouchMove={cancelLongPress}
         onContextMenu={(e) => {
           if (batchMode) return
           e.preventDefault()
@@ -1404,7 +1417,8 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(102px, 1fr))",
+            // min(100%, X) 防 auto-fill 在窄容器溢出（blowout 修复）
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 102px), 1fr))",
             gap: isPortraitMode ? "8px" : "10px",
           }}
         >
@@ -1460,7 +1474,7 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 180px), 1fr))",
               gap: "16px",
             }}
           >
@@ -1665,9 +1679,12 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
     }
   }, [groupedStudents, quickNavLayout.itemSize, quickNavLayout.paddingY])
 
+  // 窄屏（手机）不渲染右侧字母导航：minScale 0.58 缩到 8px 字号 / 14px 触点，
+  // 触控不可用；窄屏本来就是单列紧凑行 + 分组标题，直接滚动即可。
   const shouldShowQuickNav =
     groupedStudents.length > 1 &&
     sortType !== "score" &&
+    !isMobile &&
     !(sortType === "alphabet" && searchKeyword)
 
   const portraitListRightPadding =
@@ -2192,10 +2209,10 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
               onFocus={() => {
-                if (!disableSearchKeyboard) setShowPinyinKeyboard(true)
+                if (!disableSearchKeyboard && !isPhoneDevice) setShowPinyinKeyboard(true)
               }}
               onClick={() => {
-                if (!disableSearchKeyboard) setShowPinyinKeyboard(true)
+                if (!disableSearchKeyboard && !isPhoneDevice) setShowPinyinKeyboard(true)
               }}
               onKeyDown={(e) => {
                 if (e.key === "Escape") setShowPinyinKeyboard(false)
@@ -2205,16 +2222,20 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
               allowClear
               style={{ width: "100%" }}
             />
-            {keyboardAvailable && !disableSearchKeyboard && showPinyinKeyboard && (
-              <Slot
-                name="home:search-keyboard"
-                context={{
-                  layout: searchKeyboardLayout,
-                  isPortraitMode,
-                  onKeyPress: handleSearchKeyPress,
-                }}
-              />
-            )}
+            {keyboardAvailable &&
+              !disableSearchKeyboard &&
+              !isPhoneDevice &&
+              showPinyinKeyboard && (
+                <Slot
+                  name="home:search-keyboard"
+                  context={{
+                    layout: searchKeyboardLayout,
+                    isPortraitMode,
+                    onKeyPress: handleSearchKeyPress,
+                    onRequestHide: () => setShowPinyinKeyboard(false),
+                  }}
+                />
+              )}
           </div>
 
           <Select
@@ -2244,11 +2265,7 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
               { value: "squareGrid", label: t("home.layoutBy.squareGrid") },
             ]}
           />
-          <Button
-            icon={<UndoOutlined />}
-            onClick={handleUndoLastEvent}
-            loading={undoLoading}
-            disabled={!canEdit || !latestEvent || rewardMode}
+          <Tooltip
             title={
               latestEvent
                 ? t("home.undoLastHint", {
@@ -2257,12 +2274,19 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
                   })
                 : t("home.undoUnavailable")
             }
-            style={{
-              flexShrink: isMobile ? 1 : 0,
-            }}
           >
-            {t("home.undoLastAction")}
-          </Button>
+            <Button
+              icon={<UndoOutlined />}
+              onClick={handleUndoLastEvent}
+              loading={undoLoading}
+              disabled={!canEdit || !latestEvent || rewardMode}
+              style={{
+                flexShrink: isMobile ? 1 : 0,
+              }}
+            >
+              {t("home.undoLastAction")}
+            </Button>
+          </Tooltip>
           {rewardAvailable && (
             <Button
               type={rewardMode ? "default" : "primary"}
@@ -2387,7 +2411,11 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
           afterOpenChange={applyDrawerDragRegion}
           destroyOnClose
           styles={{
-            body: { padding: "12px 16px 24px", overflowX: "hidden" },
+            body: {
+              padding: "12px 16px",
+              paddingBottom: "max(24px, var(--ss-safe-area-bottom, 0px))",
+              overflowX: "hidden",
+            },
           }}
           footer={
             <Space style={{ width: "100%", justifyContent: "flex-end" }}>
@@ -2413,7 +2441,7 @@ export const Home: React.FC<HomeProps> = ({ canEdit, isPortraitMode = false }) =
           confirmLoading={submitLoading}
           okText={t("home.submitOperation")}
           cancelText={t("common.cancel")}
-          width={560}
+          width={{ xs: "100%", sm: 560 }}
           centered
           styles={{
             body: {

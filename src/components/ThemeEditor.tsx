@@ -13,6 +13,7 @@ import {
   ColorPicker,
 } from "antd"
 import type { Color } from "antd/es/color-picker"
+import { useTranslation } from "react-i18next"
 import { useThemeEditor } from "../contexts/ThemeEditorContext"
 import { useTheme } from "../contexts/ThemeContext"
 import { applyThemeToDocument } from "../theme/applyTheme"
@@ -23,36 +24,37 @@ const RESETTABLE_THEME_IDS = new Set(["light-default", "dark-default"])
 
 const variableGroups = {
   background: {
-    title: "背景颜色",
+    titleKey: "groups.background",
     items: [
-      { key: "--ss-bg-color", label: "全局背景" },
-      { key: "--ss-card-bg", label: "卡片背景" },
-      { key: "--ss-header-bg", label: "顶部栏背景" },
-      { key: "--ss-sidebar-bg", label: "侧边栏背景" },
+      { key: "--ss-bg-color", labelKey: "items.--ss-bg-color" },
+      { key: "--ss-card-bg", labelKey: "items.--ss-card-bg" },
+      { key: "--ss-header-bg", labelKey: "items.--ss-header-bg" },
+      { key: "--ss-sidebar-bg", labelKey: "items.--ss-sidebar-bg" },
     ],
   },
   text: {
-    title: "文字颜色",
+    titleKey: "groups.text",
     items: [
-      { key: "--ss-text-main", label: "主要文字" },
-      { key: "--ss-text-secondary", label: "次要文字" },
-      { key: "--ss-sidebar-active-text", label: "侧边栏选中文字" },
+      { key: "--ss-text-main", labelKey: "items.--ss-text-main" },
+      { key: "--ss-text-secondary", labelKey: "items.--ss-text-secondary" },
+      { key: "--ss-sidebar-active-text", labelKey: "items.--ss-sidebar-active-text" },
     ],
   },
   border: {
-    title: "边框与分割线",
-    items: [{ key: "--ss-border-color", label: "通用边框" }],
+    titleKey: "groups.border",
+    items: [{ key: "--ss-border-color", labelKey: "items.--ss-border-color" }],
   },
   interaction: {
-    title: "交互状态",
+    titleKey: "groups.interaction",
     items: [
-      { key: "--ss-item-hover", label: "列表悬浮" },
-      { key: "--ss-sidebar-active-bg", label: "侧边栏选中背景" },
+      { key: "--ss-item-hover", labelKey: "items.--ss-item-hover" },
+      { key: "--ss-sidebar-active-bg", labelKey: "items.--ss-sidebar-active-bg" },
     ],
   },
 }
 
 export const ThemeEditor: React.FC = () => {
+  const { t } = useTranslation()
   const {
     isEditing,
     editingTheme,
@@ -91,23 +93,25 @@ export const ThemeEditor: React.FC = () => {
 
   if (!editingTheme) return null
 
+  const label = (key: string) => t(`settings.themeEditor.${key}`)
+
   return (
     <Drawer
-      title="编辑主题"
+      title={label("title")}
       open={isEditing}
       onClose={cancelEditing}
-      width={500}
+      size={500}
       footer={
-        <Space>
+        <Space wrap>
           <Button type="primary" onClick={saveEditingTheme}>
-            保存主题
+            {label("saveTheme")}
           </Button>
           {RESETTABLE_THEME_IDS.has(editingTheme.id) && (
             <Button danger onClick={resetEditingTheme}>
-              恢复默认
+              {label("resetDefault")}
             </Button>
           )}
-          <Button onClick={cancelEditing}>取消</Button>
+          <Button onClick={cancelEditing}>{label("cancel")}</Button>
         </Space>
       }
       destroyOnHidden
@@ -115,35 +119,35 @@ export const ThemeEditor: React.FC = () => {
       <Form layout="vertical">
         <Space orientation="vertical" style={{ width: "100%" }} size="large">
           <div>
-            <Divider>基本信息</Divider>
+            <Divider>{label("basicInfo")}</Divider>
             <Row gutter={[16, 16]}>
-              <Col span={12}>
-                <Form.Item label="主题名称">
+              <Col xs={24} sm={12}>
+                <Form.Item label={label("themeName")}>
                   <Input
                     value={editingTheme.name}
                     onChange={(e) => updateEditingTheme({ name: e.target.value })}
-                    placeholder="填主题名"
+                    placeholder={label("themeNamePlaceholder")}
                   />
                 </Form.Item>
               </Col>
-              <Col span={12}>
-                <Form.Item label="色彩模式">
+              <Col xs={24} sm={12}>
+                <Form.Item label={label("colorMode")}>
                   <Select
                     value={editingTheme.mode}
                     onChange={(v) => updateEditingTheme({ mode: v as "light" | "dark" })}
                     options={[
-                      { label: "浅色 (Light)", value: "light" },
-                      { label: "深色 (Dark)", value: "dark" },
+                      { label: label("lightModeOption"), value: "light" },
+                      { label: label("darkModeOption"), value: "dark" },
                     ]}
                   />
                 </Form.Item>
               </Col>
               <Col span={24}>
-                <Form.Item label="主题 ID（唯一标识）" help="建议用英文，比如 my-theme">
+                <Form.Item label={label("themeId")} help={label("themeIdHelp")}>
                   <Input
                     value={editingTheme.id}
                     onChange={(e) => updateEditingTheme({ id: e.target.value })}
-                    placeholder="填主题 ID"
+                    placeholder={label("themeIdPlaceholder")}
                   />
                 </Form.Item>
               </Col>
@@ -151,8 +155,8 @@ export const ThemeEditor: React.FC = () => {
           </div>
 
           <div>
-            <Divider>品牌色 (Brand)</Divider>
-            <Form.Item label="主品牌色" help="会自动派生色阶">
+            <Divider>{label("brandSection")}</Divider>
+            <Form.Item label={label("brandColor")} help={label("brandColorHelp")}>
               <ColorPicker
                 value={editingTheme.config.tdesign.brandColor}
                 onChange={(color: Color) =>
@@ -164,7 +168,7 @@ export const ThemeEditor: React.FC = () => {
           </div>
 
           <div>
-            <Divider>界面配色 (Custom)</Divider>
+            <Divider>{label("customSection")}</Divider>
             {Object.entries(variableGroups).map(([groupKey, group]) => (
               <div key={groupKey} style={{ marginBottom: 24 }}>
                 <div
@@ -175,11 +179,11 @@ export const ThemeEditor: React.FC = () => {
                     color: "var(--ss-text-main)",
                   }}
                 >
-                  {group.title}
+                  {label(group.titleKey)}
                 </div>
                 <Row gutter={[12, 12]}>
                   {group.items.map((item) => (
-                    <Col span={groupKey === "background" ? 12 : 6} key={item.key}>
+                    <Col xs={12} sm={groupKey === "background" ? 12 : 6} key={item.key}>
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         <div
                           style={{
@@ -189,9 +193,9 @@ export const ThemeEditor: React.FC = () => {
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
                           }}
-                          title={item.label}
+                          title={label(item.labelKey)}
                         >
-                          {item.label}
+                          {label(item.labelKey)}
                         </div>
                         {groupKey === "background" ? (
                           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -208,7 +212,7 @@ export const ThemeEditor: React.FC = () => {
                             <Input
                               value={editingTheme.config.custom[item.key] || ""}
                               onChange={(e) => updateConfig("custom", item.key, e.target.value)}
-                              placeholder="比如 #ffffff 或 linear-gradient(...)"
+                              placeholder={label("bgColorPlaceholder")}
                             />
                           </div>
                         ) : (
@@ -229,10 +233,10 @@ export const ThemeEditor: React.FC = () => {
           </div>
 
           <div>
-            <Divider>Ant Design Token (CSS-in-JS)</Divider>
+            <Divider>{label("tokenSection")}</Divider>
             <Row gutter={[16, 16]}>
-              <Col span={12}>
-                <Form.Item label="圆角大小 (borderRadius)">
+              <Col xs={24} sm={12}>
+                <Form.Item label={label("borderRadius")}>
                   <InputNumber
                     min={0}
                     max={24}
@@ -244,8 +248,8 @@ export const ThemeEditor: React.FC = () => {
                   />
                 </Form.Item>
               </Col>
-              <Col span={12}>
-                <Form.Item label="基础字号 (fontSize)">
+              <Col xs={24} sm={12}>
+                <Form.Item label={label("fontSize")}>
                   <InputNumber
                     min={12}
                     max={20}
@@ -258,7 +262,7 @@ export const ThemeEditor: React.FC = () => {
                 </Form.Item>
               </Col>
               <Col span={24}>
-                <Form.Item label="容器背景色 (colorBgContainer)">
+                <Form.Item label={label("colorBgContainer")}>
                   <Input
                     value={editingTheme.config.antdTokens?.colorBgContainer || ""}
                     onChange={(e) =>
@@ -266,7 +270,7 @@ export const ThemeEditor: React.FC = () => {
                         colorBgContainer: e.target.value || undefined,
                       })
                     }
-                    placeholder="留空则用默认值，比如 #ffffff 或 #1f1f1f"
+                    placeholder={label("colorBgContainerPlaceholder")}
                   />
                 </Form.Item>
               </Col>
@@ -274,7 +278,7 @@ export const ThemeEditor: React.FC = () => {
           </div>
 
           <div>
-            <Divider>自定义背景（壁纸）</Divider>
+            <Divider>{label("wallpaperSection")}</Divider>
             <ThemeBackgroundSettings
               custom={editingTheme.config?.custom}
               customCss={editingTheme.config?.customCss}
@@ -284,8 +288,8 @@ export const ThemeEditor: React.FC = () => {
           </div>
 
           <div>
-            <Divider>自定义 CSS 注入</Divider>
-            <Form.Item label="CSS 样式表（可覆盖 --ant-* 和 --ss-* 变量，也支持任意选择器，改了立刻生效）">
+            <Divider>{label("cssSection")}</Divider>
+            <Form.Item label={label("cssLabel")}>
               <Input.TextArea
                 rows={8}
                 value={editingTheme.config.customCss || ""}

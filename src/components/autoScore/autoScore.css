@@ -36,10 +36,13 @@
     border-color 0.15s ease;
 }
 
-.auto-score-rule-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--ant-color-primary, #1677ff) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+/* sticky hover 治理：只在有悬停能力的设备上启用悬浮位移 */
+@media (hover: hover) {
+  .auto-score-rule-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--ant-color-primary, #1677ff) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  }
 }
 
 .auto-score-rule-card.is-disabled {
@@ -92,9 +95,11 @@
     background 0.15s ease;
 }
 
-.auto-score-picker-option:hover {
-  border-color: var(--ant-color-primary, #1677ff);
-  background: var(--ss-item-hover, rgba(0, 0, 0, 0.03));
+@media (hover: hover) {
+  .auto-score-picker-option:hover {
+    border-color: var(--ant-color-primary, #1677ff);
+    background: var(--ss-item-hover, rgba(0, 0, 0, 0.03));
+  }
 }
 
 @media (max-width: 640px) {
